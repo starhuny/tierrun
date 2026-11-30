@@ -1,5 +1,6 @@
 // Gemini 호출 공통: 모델이 내려가면(“no longer available”, 404) 다음 모델로 자동 전환
 // GEMINI_MODEL 환경 변수가 있으면 그걸 먼저 씀. 오류 문구에 새 모델 이름이 있으면 그것도 시도
+// 새 모델이 몰려 느리면 7초 만에 다음(가벼운) 모델로
 const FALLBACK = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
 let good = null; // 이 인스턴스에서 마지막으로 성공한 모델
 export const trace = [];
@@ -8,7 +9,7 @@ export const trace = [];
 const busy = (status, msg) => [429, 500, 503].includes(status) || /high demand|overloaded|unavailable|try again|exhausted/i.test(msg || '');
 const gone = (status, msg) => status === 404 || /no longer available|not found|is not supported|deprecated/i.test(msg || '');
 
-export async function geminiCall(body, { budget = 22000, each = 12000 } = {}) {
+export async function geminiCall(body, { budget = 24000, each = 7000 } = {}) {
   const t0 = Date.now();
   trace.length = 0;
   const tried = new Set();
