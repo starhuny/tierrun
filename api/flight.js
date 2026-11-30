@@ -5,7 +5,7 @@
 //   GEMINI_API_KEY  : 없을 때 AI(구글 검색 참고)로 추정
 // 같은 조회는 Vercel CDN에 하루 동안 캐시돼 무료 한도를 아껴요.
 
-import { geminiCall, geminiText } from './_gemini.js';
+import { geminiCall, geminiText, geminiModel } from './_gemini.js';
 
 function splitLocal(s) {
   const m = String(s || '').match(/(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
@@ -61,6 +61,14 @@ JSON 하나만 출력 (설명·코드펜스 금지):
 }
 
 export default async function handler(req, res) {
+  if (req.query.diag) {
+    try {
+      const d = await geminiCall({ contents: [{ role: 'user', parts: [{ text: 'Reply with {"ok":true}' }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
+      return res.status(200).json({ ok: true, model: geminiModel(), text: geminiText(d).slice(0, 40) });
+    } catch (e) {
+      return res.status(200).json({ ok: false, err: String(e?.message || e).slice(0, 300) });
+    }
+  }
   const airline = String(req.query.airline || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2);
   const no = String(req.query.no || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 4);
   const date = /^\d{4}-\d{2}-\d{2}$/.test(req.query.date || '') ? req.query.date : '';

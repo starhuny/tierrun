@@ -29,4 +29,5 @@ export async function geminiCall(body) {
   throw last || new Error('gemini error');
 }
 
+export const geminiModel = () => good;
 export const geminiText = (d) => d?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
