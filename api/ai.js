@@ -1,3 +1,4 @@
+export const config = { maxDuration: 30 };
 import { geminiCall, geminiText } from './_gemini.js';
 // Vercel 서버 함수: POST /api/ai  { prompt } → { json }
 // 환경 변수: GEMINI_API_KEY (권장, Google AI Studio에서 발급) 또는 ANTHROPIC_API_KEY
