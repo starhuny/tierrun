@@ -64,7 +64,7 @@ JSON 하나만 출력 (설명·코드펜스 금지):
 export default async function handler(req, res) {
   if (req.query.diag) {
     try {
-      const d = await geminiCall({ contents: [{ role: 'user', parts: [{ text: 'Reply with {"ok":true}' }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }, { budget: 8000, each: 4000 });
+      const d = await geminiCall({ contents: [{ role: 'user', parts: [{ text: 'Reply with {"ok":true}' }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }, { budget: +req.query.b || 8000, each: +req.query.e || 4000 });
       return res.status(200).json({ ok: true, model: geminiModel(), text: geminiText(d).slice(0, 40), trace });
     } catch (e) {
       return res.status(200).json({ ok: false, err: String(e?.message || e).slice(0, 300), trace });
