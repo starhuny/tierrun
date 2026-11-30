@@ -843,7 +843,7 @@ export default function App() {
             </div>
           )}
           {frOnMap && (!mobile || frFull) && (
-            <div className="map-who" style={{ left: mobile ? 16 : panelW + 48 }}>
+            <div className="map-who">
               {frFull && <button className="map-back" onClick={() => setFrMap(false)} aria-label="친구 화면으로"><Icon name="back" size={16} /></button>}
               <span><b>{frOnMap.name || '친구'}</b>님의 다가오는 항공편 {frFlights.length}편</span>
             </div>
