@@ -9,8 +9,10 @@ export const PROGRAMS = {
   AS: { id: 'AS', name: '알래스카 Atmos 리워드', short: '알래스카', airline: 'AS', alliance: 'OW' },
   ALL: { id: 'ALL', name: '아코르 ALL', short: '아코르', airline: 'ALL', alliance: 'HOTEL', hotel: true },
   TK: { id: 'TK', name: '터키항공 Miles&Smiles', short: '터키항공', airline: 'TK', alliance: 'SA', soon: true },
+  WE: { id: 'WE', name: '파라타항공 클럽 파라타', short: '파라타', airline: 'WE', alliance: null, soon: true },
 };
 export const PROGRAM_LIST = Object.values(PROGRAMS);
+export const allianceLabel = (a) => (a === 'OW' ? '원월드' : a === 'SA' ? '스타얼라이언스' : a === 'HOTEL' ? '호텔' : a === 'ST' ? '스카이팀' : '국내 항공사');
 
 // 예전 사용자(지갑 없음)는 스카이패스 하나. 처음 설정에서 알래스카만 고르면 스카이패스 없이 시작
 export function walletOf(profile) {

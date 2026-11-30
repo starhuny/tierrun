@@ -70,6 +70,9 @@ export default function App() {
   const [stack, setStack] = useState(null);
   const [sel, setSel] = useState(null);
   const [frMap, setFrMap] = useState(false);
+  // 지도 보기: 전체 / 다녀온 곳 / 갈 곳
+  const [mapWhen, setMapWhen0] = useState(() => { try { return localStorage.getItem('tierrun:mapWhen') || 'all'; } catch { return 'all'; } });
+  const setMapWhen = (v) => { setMapWhen0(v); setSel(null); try { localStorage.setItem('tierrun:mapWhen', v); } catch { /* 무시 */ } };
   const [frSel, setFrSel] = useState(null);
   const [today, setToday] = useState(todayISO());
   const [aiOk, setAiOk] = useState(false);
@@ -773,11 +776,12 @@ export default function App() {
 
   const showGlobe = !mobile || onMap || (mobile && frMap && view?.name === 'friend');
   // 지도도 고른 얼라이언스 칩대로 (호텔 칩이면 숙박 핀만)
-  const mapFlights = alliance === 'ALL' ? flights : alliance === 'HOTEL' ? [] : flights.filter((f) => allianceOf(f) === alliance);
+  const whenOk = (day) => mapWhen === 'all' || (mapWhen === 'past' ? day < today : day >= today);
+  const mapFlights = (alliance === 'ALL' ? flights : alliance === 'HOTEL' ? [] : flights.filter((f) => allianceOf(f) === alliance)).filter((f) => whenOk(f.date));
   // 모바일 지도 아래 카드: 지도에 그려진 항공편 + 숙박(호텔 핀)을 날짜순으로
-  const mapStays = alliance === 'ALL' || alliance === 'HOTEL' ? stays.filter((x) => !isBonusStay(x) && (x.lat != null || x.city)) : [];
+  const mapStays = alliance === 'ALL' || alliance === 'HOTEL' ? stays.filter((x) => !isBonusStay(x) && (x.lat != null || x.city) && whenOk(x.checkOut || x.checkIn)) : [];
   const mapItems = [
-    ...mapFlights.map((f) => ({ id: f.id, key: f.date + (f.dep || '99'), day: f.date, f })),
+    ...mapFlights.map((f) => ({ id: f.id, key: f.date + (f.dep || '12:00'), day: f.date, f })),
     ...mapStays.map((x) => ({ id: `st-${x.id}`, key: `${x.checkIn}15:00`, day: x.checkOut || x.checkIn, s: x })),
   ].sort((a, b) => a.key.localeCompare(b.key));
   const selItem = (sel && mapItems.find((x) => x.id === sel)) || mapItems.find((x) => x.day >= today) || mapItems.at(-1) || null;
@@ -793,14 +797,21 @@ export default function App() {
         <div className="map-layer" id="map">
           <Globe
             flights={frFlights || mapFlights}
-            pins={frFlights || !(alliance === 'ALL' || alliance === 'HOTEL') ? [] : stays.filter((x) => x.lat != null || x.city).map((x) => (x.lat != null ? { id: `st-${x.id}`, lat: x.lat, lon: x.lon, label: x.cityName, title: x.hotel } : { id: `st-${x.id}`, code: x.city }))}
+            pins={frFlights ? [] : mapStays.map((x) => (x.lat != null ? { id: `st-${x.id}`, lat: x.lat, lon: x.lon, label: x.cityName, title: x.hotel } : { id: `st-${x.id}`, code: x.city }))}
             selectedId={frFull ? frSel : frFlights ? null : sel}
             onSelect={(id) => (frFull ? setFrSel(id) : frFlights ? null : mobile ? setSel(id) : String(id).startsWith('st-') ? setStack({ name: 'stay', id: id.slice(3) }) : open(id))}
             insetLeft={mobile ? 0 : panelW + 32}
             insetBottom={mobile ? 170 : 0}
             today={today}
-            fitKey={frOnMap ? `fr:${frOnMap.uid}:${frFull ? 1 : 0}` : `${alliance}:${mapFlights.length}:${stays.length}`}
+            fitKey={frOnMap ? `fr:${frOnMap.uid}:${frFull ? 1 : 0}` : `${alliance}:${mapWhen}:${mapFlights.length}:${mapStays.length}`}
           />
+          {!frOnMap && (flights.length > 0 || stays.length > 0) && (
+            <div className="map-when" role="group" aria-label="지도에 보일 여정" style={mobile ? null : { left: panelW + 48 }}>
+              {[['all', '전체'], ['past', '다녀온 곳'], ['next', '갈 곳']].map(([k, t]) => (
+                <button key={k} type="button" className={mapWhen === k ? 'on' : ''} aria-pressed={mapWhen === k} onClick={() => setMapWhen(k)}>{t}</button>
+              ))}
+            </div>
+          )}
           {frOnMap && (!mobile || frFull) && (
             <div className="map-who" style={{ left: mobile ? 16 : panelW + 48 }}>
               {frFull && <button className="map-back" onClick={() => setFrMap(false)} aria-label="친구 화면으로"><Icon name="back" size={16} /></button>}
@@ -829,6 +840,11 @@ export default function App() {
         />
       )}
       {onMap && selItem && <MapStrip items={mapItems} ctx={ctx} selId={selItem.id} onSel={setSel} onOpen={(x) => (x.f ? open(x.f.id) : setStack({ name: 'stay', id: x.s.id }))} />}
+      {onMap && (flights.length > 0 || stays.length > 0) && !mapItems.length && (
+        <div className="map-card" style={{ padding: 16 }}>
+          <p style={{ margin: 0 }} className="muted">{mapWhen === 'past' ? '아직 다녀온 여정이 없어요.' : mapWhen === 'next' ? '앞으로 갈 여정이 없어요.' : '이 칩에 해당하는 여정이 없어요.'}</p>
+        </div>
+      )}
       {onMap && !flights.length && !stays.length && (
         <div className="map-card" style={{ padding: 16 }}>
           <p style={{ margin: 0 }} className="muted">항공편을 추가하면 노선이 지구본에 그려져요.</p>

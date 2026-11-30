@@ -757,3 +757,9 @@ select.input { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .mini-hint { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--map-pill); color: var(--map-pill-ink); box-shadow: var(--shadow-sm); }
 .map-who { display: flex; align-items: center; gap: 8px; }
 .map-back { width: 28px; height: 28px; margin: -4px 0 -4px -8px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.18); color: inherit; border: 0; cursor: pointer; }
+
+/* 지도 보기 선택: 전체 / 다녀온 곳 / 갈 곳 */
+.map-when { position: absolute; top: 16px; z-index: 3; display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--panel); box-shadow: var(--shadow-sm); border: 1px solid var(--line); }
+.map-when button { border: 0; background: none; padding: 7px 13px; border-radius: 99px; font-size: 13px; font-weight: 700; color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.map-when button.on { background: var(--navy-btn); color: var(--navy-btn-ink); }
+.app.mob .map-when { left: 16px; top: calc(14px + env(safe-area-inset-top)); }

@@ -6,7 +6,7 @@ import {
   AS_TIERS, AS_TIER, METHODS, METHOD, MILESTONES, CAT, METHOD_FROM_YEAR, EXAMPLES,
   asSummary, asYear, compareMethods, tierBySP, spFor, isOneworld, asCategory,
 } from './alaska.js';
-import { PROGRAMS, PROGRAM_LIST, walletOf } from './wallet.js';
+import { PROGRAMS, PROGRAM_LIST, walletOf, allianceLabel } from './wallet.js';
 import { Icon, AirlineMark, Bar, Seg, NumInput, Ring, CardFace } from './ui.jsx';
 import { acFace } from './Accor.jsx';
 export { CardFace };
@@ -76,7 +76,7 @@ export function SetupStart({ user, onNext, onSample }) {
                   <AirlineMark code={p.airline} />
                   <span>
                     <b>{p.name}</b>
-                    <small>{p.alliance === 'OW' ? '원월드' : p.alliance === 'SA' ? '스타얼라이언스' : p.alliance === 'HOTEL' ? '호텔' : '스카이팀'} · {p.soon ? '준비 중' : PICK_DESC[p.id]}</small>
+                    <small>{allianceLabel(p.alliance)} · {p.soon ? '지원 예정' : PICK_DESC[p.id]}</small>
                   </span>
                   <span className="ck">{on && <Icon name="check" size={14} stroke={3} />}</span>
                 </button>
@@ -132,7 +132,7 @@ export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onEdit
         {missing.map((p) => (
           <button key={p.id} className={`wadd ${p.soon ? 'soon' : ''}`} onClick={() => !p.soon && onAdd(p.id)} disabled={p.soon}>
             <AirlineMark code={p.airline} size="sm" />
-            <span><b>{p.name}</b><small>{p.alliance === 'OW' ? '원월드' : p.alliance === 'SA' ? '스타얼라이언스' : p.alliance === 'HOTEL' ? '호텔' : '스카이팀'}{p.soon ? ' · 준비 중' : ''}</small></span>
+            <span><b>{p.name}</b><small>{allianceLabel(p.alliance)}{p.soon ? ' · 지원 예정' : ''}</small></span>
             {!p.soon && <Icon name="plus" size={18} />}
           </button>
         ))}

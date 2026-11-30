@@ -307,7 +307,7 @@ export function TierCarousel({ ctx, goals, alliance, onProgram, onAddProgram }) 
         </button>
       ) : (
         <div key="soon" className="strip add">
-          <div><div className="t">스타얼라이언스</div><div className="v" style={{ fontSize: 16 }}>터키항공 Miles&Smiles는 준비 중이에요</div></div>
+          <div><div className="t">스타얼라이언스</div><div className="v" style={{ fontSize: 16 }}>터키항공 Miles&Smiles는 지원 예정이에요</div></div>
         </div>
       ),
     );
