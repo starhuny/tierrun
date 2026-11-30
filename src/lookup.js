@@ -1,8 +1,9 @@
 // 편명으로 출발·도착 찾기
 //  출발·도착 공항만 채움 (시각은 사용자가 직접 입력)
-//  1) 내가 전에 넣은 같은 편명 — 내 기기·내 계정 데이터만 봄, 다른 사람과 공유 안 됨
-//  2) 이 기기에 저장된 지난 조회 결과
-//  3) 서버 /api/flight (AeroDataBox 실제 운항 정보 → 없으면 AI 추정)
+//  1) 내가 전에 넣은 같은 편명
+//  2) 다른 사용자가 저장한 같은 편명 (공용 기록: 편명·출발·도착 공항만, 누가·언제 탔는지는 없음)
+//  3) 이 기기에 저장된 지난 조회 결과
+//  4) 서버 /api/flight (AeroDataBox 실제 운항 정보 → 없으면 AI 추정)
 //  아티팩트 버전은 Claude(sample)로 추정
 import { aiFill } from './ai.js';
 
@@ -21,7 +22,24 @@ const writeCache = (k, v) => {
 
 export const normNo = (n) => String(n || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
 
-export async function lookupFlight({ airline, flightNo, date }, myFlights = []) {
+// 공용 기록 { r: { 'ICN-NRT': 3, ... } } → 많이 저장된 구간 (경유편이면 이어지는 순서로)
+export function sharedLegs(doc) {
+  const e = Object.entries(doc?.r || {}).filter(([k, n]) => /^[A-Z]{3}-[A-Z]{3}$/.test(k) && +n > 0).sort((a, b) => b[1] - a[1]);
+  if (!e.length) return [];
+  const top = e[0][1];
+  const legs = e.filter(([, n]) => n >= Math.max(1, top / 2)).map(([k]) => ({ from: k.slice(0, 3), to: k.slice(4) }));
+  // 이어지는 구간이면 순서대로 (ICN-NRT, NRT-HNL)
+  const start = legs.find((l) => !legs.some((m) => m.to === l.from)) || legs[0];
+  const out = [start];
+  while (out.length < legs.length) {
+    const nx = legs.find((l) => !out.includes(l) && l.from === out.at(-1).to) || legs.find((l) => !out.includes(l));
+    out.push(nx);
+  }
+  return out;
+}
+const friendly = (m) => (m && /[가-힣]/.test(m) ? m : '편명 조회에 실패했어요. 출발·도착을 직접 골라 주세요.');
+
+export async function lookupFlight({ airline, flightNo, date }, myFlights = [], shared = null) {
   const code = String(airline || '').toUpperCase();
   const no = normNo(flightNo);
   if (code.length !== 2 || !no) throw new Error('항공사와 편명을 먼저 넣어 주세요.');
@@ -38,7 +56,16 @@ export async function lookupFlight({ airline, flightNo, date }, myFlights = []) 
     return { source: 'mine', legs };
   }
 
-  // 2) 이 기기 캐시 (14일)
+  // 2) 다른 사용자가 저장한 기록 (3초 안에 안 오면 건너뜀)
+  if (shared) {
+    try {
+      const doc = await Promise.race([shared.get(code + no), new Promise((r) => setTimeout(() => r(null), 3000))]);
+      const legs = sharedLegs(doc);
+      if (legs.length) return { source: 'shared', legs };
+    } catch { /* 권한·네트워크 문제면 다음 방법으로 */ }
+  }
+
+  // 3) 이 기기 캐시 (14일)
   const key = `${code}${no}|${date || ''}`;
   const hit = readCache()[key];
   if (hit && Date.now() - hit.t < 14 * 86400000 && hit.legs?.length) return { source: hit.source, legs: hit.legs, note: hit.note };
@@ -52,7 +79,7 @@ export async function lookupFlight({ airline, flightNo, date }, myFlights = []) 
     const q = new URLSearchParams({ airline: code, no, ...(date ? { date } : {}) });
     const res = await fetch(`/api/flight?${q}`);
     const d = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(res.status === 404 ? '편명 조회 서버가 아직 배포되지 않았어요.' : d.error || '조회에 실패했어요.');
+    if (!res.ok) throw new Error(res.status === 404 ? '편명 조회 서버가 아직 배포되지 않았어요.' : friendly(d.error));
     r = d;
   }
   if (r.legs?.length) writeCache(key, r);
@@ -61,6 +88,7 @@ export async function lookupFlight({ airline, flightNo, date }, myFlights = []) 
 
 export const LOOKUP_SOURCE = {
   mine: '내 기록',
+  shared: '다른 사용자 기록',
   live: '운항 정보',
   ai: 'AI 추정',
 };

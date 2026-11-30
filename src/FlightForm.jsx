@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AIRLINES, AIRLINE, CREDIT, CABINS, CABIN, cabinFromClass, AIRLINE_GROUPS } from './skypass.js';
-import { defaultProgram, hasProgram, progEntry } from './wallet.js';
+import { defaultProgram, hasProgram, progEntry, walletOf, PROGRAMS } from './wallet.js';
 import { spFor, methodFor, METHODS, METHOD, CATS, CAT, asCategory, isOwn, isOneworld, METHOD_FROM_YEAR, LEGACY } from './alaska.js';
 import { findAirport } from './airports.js';
 import { baseMilesFor, defaultCredit, keClassRate, earnedMiles, flightPoints, fmtNum, fmtWon, uid, SOURCE_LABEL, gcMiles } from './core.js';
@@ -52,7 +52,7 @@ function fromFlight(f) {
   return blank({ ...f, program: f.program || 'KE', programTouched: true, cabin: f.cabin || (f.airline === 'KE' && f.cls ? cabinFromClass(f.cls) : 'Y'), key: f.id, showBase: f.baseSource === 'manual', showOverride: f.milesOverride != null, baseTouched: f.baseSource === 'manual' || f.baseSource === 'ai', creditTouched: f.credit !== defaultCredit(f.airline) });
 }
 
-export default function FlightForm({ initial, today, aiOk, myFlights = [], profile, onSave, onCancel, onDeleteTrip, onSplit }) {
+export default function FlightForm({ initial, today, aiOk, myFlights = [], shared = null, profile, onSave, onCancel, onDeleteTrip, onSplit }) {
   const A = (x, ch) => auto(x, ch, profile);
   const asProg = progEntry(profile, 'AS');
   const editing = !!initial;
@@ -206,6 +206,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], profi
             err={tried ? errs[i] : {}}
             showPrice={priceMode === 'each'}
             myFlights={myFlights}
+            shared={shared}
             profile={profile}
             asProg={asProg}
             onChange={(p) => setSeg(i, p)}
@@ -265,7 +266,15 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], profi
   );
 }
 
-function SegCard({ s, i, n, err, showPrice, myFlights, profile, asProg, onChange, onRemove }) {
+// 지갑 1순위 프로그램의 얼라이언스 항공사를 맨 위로 (알래스카가 1순위면 원월드 먼저)
+function groupsFor(profile) {
+  const first = PROGRAMS[walletOf(profile)[0]?.program]?.alliance;
+  const key = { ST: '대한항공 · 스카이팀', OW: '원월드', SA: '스타얼라이언스' }[first];
+  if (!key) return AIRLINE_GROUPS;
+  return [...AIRLINE_GROUPS.filter(([g]) => g === key), ...AIRLINE_GROUPS.filter(([g]) => g !== key)];
+}
+
+function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, onChange, onRemove }) {
   const hasAS = hasProgram(profile, 'AS');
   const known = AIRLINE[s.airline];
   const [custom, setCustom] = useState(!known && !!s.airline);
@@ -276,13 +285,13 @@ function SegCard({ s, i, n, err, showPrice, myFlights, profile, asProg, onChange
     onChange({ from: leg.from, to: leg.to });
     const name = (c) => findAirport(c)?.city || c;
     const unknown = [leg.from, leg.to].filter((c) => !findAirport(c));
-    setLk({ ok: true, source, text: `${name(leg.from)} → ${name(leg.to)} 채웠어요.${source === 'ai' ? ' AI 추정이라 맞는지 확인해 주세요.' : ''}${unknown.length ? ` ${unknown.join('·')}은 공항 목록에 없어 구간 마일을 직접 넣어야 해요.` : ''}` });
+    setLk({ ok: true, source, text: `${name(leg.from)} → ${name(leg.to)} 채웠어요.${source === 'ai' ? ' AI 추정이라 맞는지 확인해 주세요.' : source === 'shared' ? ' 다른 사용자가 저장한 기록이에요.' : ''}${unknown.length ? ` ${unknown.join('·')}은 공항 목록에 없어 구간 마일을 직접 넣어야 해요.` : ''}` });
   };
   const lookup = async () => {
     if (!s.airline || !s.flightNo) return setLk({ ok: false, text: '항공사와 편명을 먼저 넣어 주세요.' });
     setLk({ busy: true });
     try {
-      const r = await lookupFlight({ airline: s.airline, flightNo: s.flightNo, date: s.date }, myFlights);
+      const r = await lookupFlight({ airline: s.airline, flightNo: s.flightNo, date: s.date }, myFlights, shared);
       const legs = r.legs || [];
       if (!legs.length) return setLk({ ok: false, text: `${s.airline}${s.flightNo} 운항 정보를 찾지 못했어요. 출발·도착을 직접 골라 주세요.` });
       const pick = legs.length === 1 ? legs[0] : legs.find((l) => s.from && l.from === s.from) || null;
@@ -312,7 +321,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, profile, asProg, onChange
             <input className="input" value={s.airline} maxLength={2} placeholder="코드 2자리" onChange={(ev) => onChange({ airline: ev.target.value.toUpperCase() })} onBlur={() => !s.airline && setCustom(false)} />
           ) : (
             <select className="input" value={s.airline} onChange={(ev) => (ev.target.value === '__' ? (setCustom(true), onChange({ airline: '' })) : onChange({ airline: ev.target.value }))}>
-              {AIRLINE_GROUPS.map(([g, fn]) => (
+              {groupsFor(profile).map(([g, fn]) => (
                 <optgroup key={g} label={g}>
                   {AIRLINES.filter(fn).map((a) => <option key={a.code} value={a.code}>{a.code} · {a.name}</option>)}
                 </optgroup>

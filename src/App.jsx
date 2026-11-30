@@ -10,6 +10,7 @@ import { FriendsView, FriendView, FriendsSection, FriendFlightRow } from './Frie
 import { AircraftView } from './Aircraft.jsx';
 import { normAircraft } from './aircraft.js';
 import { INVITE_PARAM, INVITE_KEY, newToken, buildPublic, togetherMap, flightKey } from './social.js';
+import { normNo } from './lookup.js';
 import { WalletView, TierAddView, AlaskaView, SetupStart, ProgSwitch } from './Wallet.jsx';
 import { AccorAddView, AccorView, StayForm } from './Accor.jsx';
 import { dailyFx, cachedFx, effectiveEur } from './fx.js';
@@ -480,6 +481,34 @@ export default function App() {
     if (['friend', 'friends', 'wallet', 'tieradd'].includes(stack?.name)) scrollRef.current?.scrollTo?.(0, 0);
   }, [stack?.name, stack?.uid]);
 
+  // 저장한 항공편의 편명·구간을 공용 기록에 보탬 (다른 사용자가 같은 편명을 넣으면 바로 채워짐)
+  //  누가·언제 탔는지는 보내지 않고 편명과 출발·도착 공항만. 한 번 보낸 건 이 기기에 표시해 다시 안 보냄
+  useEffect(() => {
+    if (phase !== 'ready' || !ad?.flightdb || !ad?.user || profile?.sample) return;
+    const t = setTimeout(async () => {
+      const key = `tierrun:fdb:${ad.user.id}`;
+      let sent;
+      try { sent = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch { sent = new Set(); }
+      const by = new Map();
+      for (const f of flights) {
+        const code = `${String(f.airline || '').toUpperCase()}${normNo(f.flightNo)}`;
+        if (!/^[A-Z0-9]{2}\d{1,4}$/.test(code) || !/^[A-Z]{3}$/.test(f.from || '') || !/^[A-Z]{3}$/.test(f.to || '') || f.from === f.to) continue;
+        const r = `${f.from}-${f.to}`;
+        if (sent.has(`${code}|${r}`)) continue;
+        if (!by.has(code)) by.set(code, new Set());
+        by.get(code).add(r);
+      }
+      for (const [code, rs] of [...by].slice(0, 40)) {
+        try {
+          await ad.flightdb.add(code, [...rs]);
+          for (const r of rs) sent.add(`${code}|${r}`);
+        } catch { break; } // 권한 규칙이 아직이면 조용히 멈춤
+      }
+      try { localStorage.setItem(key, JSON.stringify([...sent].slice(-3000))); } catch { /* 무시 */ }
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [phase, ad, flights, profile?.sample]);
+
   // 다른 화면으로 가면 친구 전체 지도는 닫음
   useEffect(() => { setFrMap(false); }, [stack?.name, stack?.uid]);
 
@@ -668,6 +697,7 @@ export default function App() {
         today={today}
         aiOk={aiOk}
         myFlights={flights}
+        shared={ad?.flightdb && ad?.user ? ad.flightdb : null}
         profile={profile}
         onSave={saveTrip}
         onCancel={() => (view.group ? setStack(null) : view.flightId ? open(view.flightId) : setStack(null))}
@@ -806,7 +836,7 @@ export default function App() {
             fitKey={frOnMap ? `fr:${frOnMap.uid}:${frFull ? 1 : 0}` : `${alliance}:${mapWhen}:${mapFlights.length}:${mapStays.length}`}
           />
           {!frOnMap && (flights.length > 0 || stays.length > 0) && (
-            <div className="map-when" role="group" aria-label="지도에 보일 여정" style={mobile ? null : { left: panelW + 48 }}>
+            <div className="map-when" role="group" aria-label="지도에 보일 여정">
               {[['all', '전체'], ['past', '다녀온 곳'], ['next', '갈 곳']].map(([k, t]) => (
                 <button key={k} type="button" className={mapWhen === k ? 'on' : ''} aria-pressed={mapWhen === k} onClick={() => setMapWhen(k)}>{t}</button>
               ))}

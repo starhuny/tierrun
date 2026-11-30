@@ -5,6 +5,7 @@
 //   GEMINI_API_KEY  : 없을 때 AI(구글 검색 참고)로 추정
 // 같은 조회는 Vercel CDN에 하루 동안 캐시돼 무료 한도를 아껴요.
 
+import { geminiCall, geminiText } from './_gemini.js';
 
 function splitLocal(s) {
   const m = String(s || '').match(/(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
@@ -33,18 +34,10 @@ async function fromAeroDataBox(code, date) {
 }
 
 async function gemini(prompt, grounded) {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0 } };
   if (grounded) body.tools = [{ google_search: {} }];
   else body.generationConfig.responseMimeType = 'application/json';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify(body),
-  });
-  const d = await r.json();
-  if (!r.ok) throw new Error(d?.error?.message || 'gemini error');
-  const t = d?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+  const t = geminiText(await geminiCall(body));
   const a = t.indexOf('{'), b = t.lastIndexOf('}');
   if (a < 0 || b < a) throw new Error('AI 응답을 읽지 못했어요.');
   return JSON.parse(t.slice(a, b + 1));

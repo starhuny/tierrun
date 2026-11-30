@@ -188,6 +188,7 @@ export const AIRLINES = [
   { code: 'TW', name: '티웨이항공', credit: 'NONE', alliance: null, color: '#c8102e' },
   { code: 'BX', name: '에어부산', credit: 'NONE', alliance: null, color: '#1666b0' },
   { code: 'RS', name: '에어서울', credit: 'NONE', alliance: null, color: '#2aa7a0' },
+  { code: 'WE', name: '파라타항공', credit: 'NONE', alliance: null, color: '#2b3a67' },
 ];
 export const AIRLINE = Object.fromEntries(AIRLINES.map((a) => [a.code, a]));
 

@@ -130,6 +130,18 @@ async function firebaseAdapter(cfg) {
       return { uid, missing: true };
     }
   };
+  // 편명 → 구간 공용 기록 (누가 탔는지·날짜 없이 편명과 출발·도착 공항만, 구간별로 몇 번 저장됐는지)
+  adapter.flightdb = {
+    async get(code) {
+      if (!adapter.user) return null;
+      const snap = await fs.getDoc(fs.doc(store, 'flightdb', code));
+      return snap.exists() ? snap.data() : null;
+    },
+    async add(code, routes) {
+      if (!adapter.user || !routes.length) return;
+      await fs.setDoc(fs.doc(store, 'flightdb', code), { r: Object.fromEntries(routes.map((x) => [x, fs.increment(1)])), t: fs.serverTimestamp() }, { merge: true });
+    },
+  };
   adapter.social = {
     async ensureInvite(token) {
       if (!adapter.user || !token) return;

@@ -1,24 +1,23 @@
+import { geminiCall, geminiText } from './_gemini.js';
 // Vercel 서버 함수: POST /api/ai  { prompt } → { json }
 // 환경 변수: GEMINI_API_KEY (권장, Google AI Studio에서 발급) 또는 ANTHROPIC_API_KEY
-// 선택: GEMINI_MODEL (기본 gemini-2.5-flash), ANTHROPIC_MODEL (기본 claude-haiku-5-5)
+// 선택: GEMINI_MODEL (없으면 _gemini.js의 순서대로, 내려간 모델은 자동으로 건너뜀), ANTHROPIC_MODEL (기본 claude-haiku-5-5)
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   const { prompt } = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   if (!prompt || prompt.length > 20000) return res.status(400).json({ error: 'bad prompt' });
   try {
     if (process.env.GEMINI_API_KEY) {
-      const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-        body: JSON.stringify({
+      let d;
+      try {
+        d = await geminiCall({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: 'application/json', temperature: 0.1 },
-        }),
-      });
-      const d = await r.json();
-      if (!r.ok) return res.status(502).json({ error: d?.error?.message || 'gemini error' });
-      const text = d?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+        });
+      } catch (e) {
+        return res.status(502).json({ error: String(e?.message || e) });
+      }
+      const text = geminiText(d);
       return res.status(200).json({ json: text });
     }
     if (process.env.ANTHROPIC_API_KEY) {
