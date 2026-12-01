@@ -354,12 +354,13 @@ export function AlaskaView({ prog, ctx, head, footer, onEdit, onBack, onSetMetho
             <div className="scope">{yr}.01.01 ~ {yr}.12.31{dleft >= 0 && yr === yr0 ? ` · D-${dleft}` : ''} · {yr < METHOD_FROM_YEAR ? '2026년 기준 (최소 500 · 비즈니스 125%)' : METHOD[s.method].name}</div>
             <div className="ringwrap">
               <Ring conf={s.next ? Math.min(1, s.conf / s.next.sp) : 1} all={s.next ? Math.min(1, s.all / s.next.sp) : 1}>
-                <b className="num">{fmtNum(s.conf)}</b>
-                <small>SP 확정</small>
+                <b className="num">{s.next ? pct1(s.conf / s.next.sp) : '100%'}</b>
+                <small>{s.next ? `예정 포함 ${pct1(s.all / s.next.sp)}` : '달성'}</small>
               </Ring>
               <div className="kv num">
                 {s.base > 0 && <div><span className="k">입력한 SP</span><span className="v">{fmtNum(s.base)}</span></div>}
                 <div><span className="k">항공편</span><span className="v">{fmtNum(s.conf - s.base)}</span></div>
+                <div><span className="k">확정 합계</span><span className="v">{fmtNum(s.conf)}</span></div>
                 <div><span className="k">예정</span><span className="v" style={{ color: 'var(--sky-ink)' }}>+{fmtNum(s.plan)}</span></div>
                 {s.next && <div><span className="k">목표</span><span className="v">{fmtNum(s.next.sp)}</span></div>}
                 <div className="legend" style={{ marginTop: 4 }}><span>확정</span><span className="p">예정</span></div>
@@ -370,7 +371,7 @@ export function AlaskaView({ prog, ctx, head, footer, onEdit, onBack, onSetMetho
           <div className="tiles num" style={{ marginTop: 6 }}>
             <div className="tile"><div className="k">{s.next ? `${s.goal}까지` : '다음 등급'}</div><div className="v">{s.next ? `${fmtNum(s.rem)} SP` : '–'}</div><div className="s">{s.next ? (s.remPlan === 0 ? '예정 항공편으로 충분해요' : `예정 포함 ${fmtNum(s.remPlan)} SP 더`) : '티타늄 달성'}</div></div>
             <div className="tile"><div className="k">{yr + 1}년 등급 예상</div><div className="v">{s.earnedPlan.name}</div><div className="s">{s.earnedPlan.ow ? `원월드 ${s.earnedPlan.ow} · ` : ''}예정 포함</div></div>
-            <div className="tile"><div className="k">다음 마일스톤</div><div className="v">{s.nextMs ? `${man(s.nextMs.sp)} SP` : '모두 달성'}</div><div className="s">{s.nextMs ? `${fmtNum(s.nextMs.sp - s.conf)} SP 남음` : '보상을 골라 두세요'}</div></div>
+            <div className="tile"><div className="k">다음 마일스톤</div><div className="v">{s.nextMs ? `${man(s.nextMs.sp)} SP` : '모두 달성'}</div><div className="s">{s.nextMs ? `${fmtNum(s.nextMs.sp - s.conf)} SP 남음${s.all >= s.nextMs.sp ? ' · 예정대로면 달성' : s.plan > 0 ? ` · 예정 포함 ${fmtNum(s.nextMs.sp - s.all)}` : ''}` : '보상을 골라 두세요'}</div></div>
             <div className="tile"><div className="k">지금 등급</div><div className="v">{held.name}</div><div className="s">{held.bonus ? `보너스 포인트 +${held.bonus}%` : '보너스 없음'}</div></div>
           </div>
           {s.est > 0 && <div className="notice" style={{ margin: '8px 16px 0' }}>운임(USD)이나 사용 포인트를 안 넣은 항공편 {s.est}편은 추정치예요. 항공편을 눌러 입력하면 정확해져요.</div>}
@@ -403,7 +404,7 @@ function MilestonesTab({ prog, s, yr, onRewards }) {
               <div>
                 <div className="mh num">
                   <b>{m.kind === 'tier' ? `${m.t.name} 등급 (원월드 ${m.t.ow})` : `${man(m.sp)} 마일스톤 · ${m.pick}개 선택`}</b>
-                  <span className={got ? 'ok' : ''}>{got ? '달성' : plan ? '예정대로면 달성' : `${fmtNum(m.sp - s.conf)} SP 남음`}</span>
+                  <span className={got ? 'ok' : ''}>{got ? '달성' : plan ? '예정대로면 달성' : `${fmtNum(m.sp - s.conf)} SP 남음${s.plan > 0 ? ` · 예정 포함 ${fmtNum(m.sp - s.all)}` : ''}`}</span>
                 </div>
                 <div className="faint num" style={{ fontSize: 12 }}>{fmtNum(m.sp)} SP{m.kind === 'tier' ? ` · ${yr + 1}년 등급 · 보너스 포인트 +${m.t.bonus}%` : ''}</div>
                 {m.kind === 'ms' && (
@@ -544,6 +545,8 @@ export function ProgSwitch({ list, value, onChange, onEdit }) {
   );
 }
 
+const pct1 = (x) => `${Math.floor(Math.min(1, x) * 1000) / 10}%`;
+
 /* ───────── 내 항공편 맨 위 띠 (알래스카) ───────── */
 export function AsStrip({ prog, ctx, onClick }) {
   const s = asSummary(prog, ctx.flights, ctx.today);
@@ -552,7 +555,7 @@ export function AsStrip({ prog, ctx, onClick }) {
     <button className="strip as" onClick={onClick} aria-label="알래스카 티어 보기">
       <div>
         <div className="t"><AirlineMark code="AS" size="xs" />알래스카 {s.held.name}{s.next ? (s.next.sp <= s.held.sp ? ' · 유지' : ` → ${s.next.name}`) : ''}</div>
-        <div className="v num">{s.next ? `${fmtNum(s.rem)} SP 남음` : '달성했어요'}</div>
+        <div className="v num">{s.next ? `${fmtNum(s.rem)} SP 남음` : '달성했어요'}{s.next && s.all > s.conf ? <small className="strip-plan"> · 예정 포함 {pct1(s.all / target)}</small> : null}</div>
       </div>
       <div className="num" style={{ fontWeight: 800, fontSize: 18 }}>{s.next ? Math.floor((s.conf / target) * 100) : 100}%</div>
       <Bar conf={Math.min(1, s.conf / target)} plan={Math.min(1, s.all / target) - Math.min(1, s.conf / target)} thin />

@@ -1,9 +1,10 @@
 // 편명으로 출발·도착 찾기
 //  출발·도착 공항만 채움 (시각은 사용자가 직접 입력)
 //  1) 내가 전에 넣은 같은 편명
-//  2) 다른 사용자가 저장한 같은 편명 (공용 기록: 편명·출발·도착 공항만, 누가·언제 탔는지는 없음)
-//  3) 이 기기에 저장된 지난 조회 결과
-//  4) 서버 /api/flight (AeroDataBox 실제 운항 정보 → 없으면 AI 추정)
+//  2) 대한항공·아시아나 편명표 (schedule-data.js, 앱에 들어 있음)
+//  3) 공용 기록 (편명·출발·도착 공항만, 누가·언제 탔는지는 없음)
+//  4) 이 기기에 저장된 지난 조회 결과
+//  5) 서버 /api/flight (AeroDataBox 실제 운항 정보 → 없으면 AI 추정)
 //  아티팩트 버전은 Claude(sample)로 추정
 import { aiFill } from './ai.js';
 
@@ -37,6 +38,27 @@ export function sharedLegs(doc) {
   }
   return out;
 }
+// 대한항공·아시아나 편명표 (처음 쓸 때 불러와 기억)
+let schedule = null;
+async function scheduleLegs(code, no) {
+  if (code !== 'KE' && code !== 'OZ') return [];
+  if (!schedule) {
+    const { SCHEDULE_RAW } = await import('./schedule-data.js');
+    schedule = new Map();
+    for (const line of SCHEDULE_RAW.split('\n')) {
+      const [c, rest] = line.split('|');
+      for (const it of rest.split(',')) {
+        const [n, r] = it.split(':');
+        schedule.set(`${c}${n}`, r);
+      }
+    }
+  }
+  const r = schedule.get(`${code}${no}`);
+  if (!r) return [];
+  const aps = r.split('-');
+  return aps.slice(1).map((to, i) => ({ from: aps[i], to }));
+}
+
 const friendly = (m) => (m && /[가-힣]/.test(m) ? m : '편명 조회에 실패했어요. 출발·도착을 직접 골라 주세요.');
 
 export async function lookupFlight({ airline, flightNo, date }, myFlights = [], shared = null) {
@@ -56,7 +78,11 @@ export async function lookupFlight({ airline, flightNo, date }, myFlights = [], 
     return { source: 'mine', legs };
   }
 
-  // 2) 다른 사용자가 저장한 기록 (3초 안에 안 오면 건너뜀)
+  // 2) 대한항공·아시아나 편명표
+  const sch = await scheduleLegs(code, no);
+  if (sch.length) return { source: 'schedule', legs: sch };
+
+  // 3) 공용 기록 (3초 안에 안 오면 건너뜀)
   if (shared) {
     try {
       const doc = await Promise.race([shared.get(code + no), new Promise((r) => setTimeout(() => r(null), 3000))]);
@@ -65,12 +91,12 @@ export async function lookupFlight({ airline, flightNo, date }, myFlights = [], 
     } catch { /* 권한·네트워크 문제면 다음 방법으로 */ }
   }
 
-  // 3) 이 기기 캐시 (14일)
+  // 4) 이 기기 캐시 (14일)
   const key = `${code}${no}|${date || ''}`;
   const hit = readCache()[key];
   if (hit && Date.now() - hit.t < 14 * 86400000 && hit.legs?.length) return { source: hit.source, legs: hit.legs, note: hit.note };
 
-  // 3) 서버 또는 AI
+  // 5) 서버 또는 AI
   let r;
   if (import.meta.env.VITE_TARGET === 'artifact') {
     const j = await aiFill({ text: `${code}${no} ${date || ''} 편명만 있어. 정기 스케줄로 출발·도착 공항만 채워줘(시각은 비워 둬). 경유편이면 구간을 모두.`, segments: [{ airline: code, flightNo: no, date }], today: date || '' });
@@ -88,7 +114,8 @@ export async function lookupFlight({ airline, flightNo, date }, myFlights = [], 
 
 export const LOOKUP_SOURCE = {
   mine: '내 기록',
-  shared: '다른 사용자 기록',
+  shared: '',
+  schedule: '운항 스케줄',
   live: '운항 정보',
   ai: 'AI 추정',
 };

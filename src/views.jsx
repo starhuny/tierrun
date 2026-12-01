@@ -259,6 +259,10 @@ export function Head({ title, right }) {
   );
 }
 
+const pct1 = (x) => `${Math.floor(Math.min(1, x) * 1000) / 10}%`;
+// 예정 항공편까지 탄 뒤 남는 양 문구
+const remPlanText = (o, mi = true) => (o.doneWithPlan ? '달성' : [o.remMiPlan > 0 && mi ? `${fmtNum(o.remMiPlan)}마일` : null, o.remPtPlan > 0 ? `${fmtNum(o.remPtPlan)}포인트` : null].filter(Boolean).join(' · ') + ' 남음');
+
 /* ───────── 등급 요약 띠 ───────── */
 export function TierStrip({ goals, profile, onClick }) {
   const g = goals.headline;
@@ -278,6 +282,7 @@ export function TierStrip({ goals, profile, onClick }) {
         <div className="t">{tier.name} → {TIER[g.target].name}</div>
         <div className="v num">
           {g.done ? '달성했어요' : mi ? `${fmtNum(o.remMi)}마일 남음` : `${fmtNum(o.remPt)}포인트 남음`}
+          {!g.done && o.all > o.conf + 1e-9 && <small className="strip-plan"> · 예정 포함 {pct1(o.all)}</small>}
         </div>
       </div>
       <div className="num" style={{ fontWeight: 800, fontSize: 18 }}>{Math.floor(o.conf * 100)}%</div>
@@ -666,9 +671,10 @@ function MethodBlock({ o, i, done }) {
         <b>{remTxt}</b>
         {o.parts.length === 1 && <span className="muted">{fmtNum(o.parts[0].target)} {unit(o.parts[0].unit)}</span>}
       </div>
-      {!o.done && (o.remMiPlan < o.remMi || o.remPtPlan < o.remPt) && (
-        <div className="help num" style={{ marginTop: 4 }}>
-          예정 항공편까지 타면 {o.doneWithPlan ? '달성' : [o.remMiPlan > 0 && mi ? `${fmtNum(o.remMiPlan)}마일` : null, o.remPtPlan > 0 ? `${fmtNum(o.remPtPlan)}포인트` : null].filter(Boolean).join(' · ') + ' 남음'}
+      {!o.done && (
+        <div className="help num plan-line" style={{ marginTop: 4 }}>
+          <span>지금 <b>{pct1(o.conf)}</b></span>
+          {o.all > o.conf + 1e-9 ? <span>예정 포함 <b className="pl">{pct1(o.all)}</b> · {remPlanText(o, mi)}</span> : <span className="faint">예정 항공편 없음</span>}
         </div>
       )}
     </div>
@@ -693,10 +699,16 @@ function GoalCard({ g }) {
           </div>
           {o.parts.map((p, k) => (
             <div key={k} style={{ marginTop: k ? 8 : 0 }}>
-              {o.parts.length > 1 && <div className="help num" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}><span>{p.label}</span><span>{fmtNum(p.conf)} / {fmtNum(p.target)}{p.unit === 'pt' ? 'P' : ''}</span></div>}
+              {o.parts.length > 1 && <div className="help num" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}><span>{p.label}</span><span>{fmtNum(p.conf)}{p.plan > 0 ? <span className="pl"> +{fmtNum(p.plan)}</span> : null} / {fmtNum(p.target)}{p.unit === 'pt' ? 'P' : ''}</span></div>}
               <Bar conf={p.confPct} plan={p.allPct - p.confPct} thin done={p.confPct >= 1} />
             </div>
           ))}
+          {!o.done && (
+            <div className="help num plan-line" style={{ marginTop: 6 }}>
+              <span>지금 <b>{pct1(o.conf)}</b></span>
+              {o.all > o.conf + 1e-9 ? <span>예정 포함 <b className="pl">{pct1(o.all)}</b> · {remPlanText(o, o.parts.some((x) => x.unit === 'mi'))}</span> : <span className="faint">예정 항공편 없음</span>}
+            </div>
+          )}
         </div>
       ))}
       {g.options.length > 1 && <button className="link" style={{ fontSize: 13, marginTop: 10 }} onClick={() => setOpen((v) => !v)}>{open ? '접기' : `다른 방법 ${g.options.length - 1}가지 보기`}</button>}

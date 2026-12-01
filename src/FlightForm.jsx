@@ -285,7 +285,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
     onChange({ from: leg.from, to: leg.to });
     const name = (c) => findAirport(c)?.city || c;
     const unknown = [leg.from, leg.to].filter((c) => !findAirport(c));
-    setLk({ ok: true, source, text: `${name(leg.from)} → ${name(leg.to)} 채웠어요.${source === 'ai' ? ' AI 추정이라 맞는지 확인해 주세요.' : source === 'shared' ? ' 다른 사용자가 저장한 기록이에요.' : ''}${unknown.length ? ` ${unknown.join('·')}은 공항 목록에 없어 구간 마일을 직접 넣어야 해요.` : ''}` });
+    setLk({ ok: true, source, text: `${name(leg.from)} → ${name(leg.to)} 채웠어요.${source === 'ai' ? ' AI 추정이라 맞는지 확인해 주세요.' : ''}${unknown.length ? ` ${unknown.join('·')}은 공항 목록에 없어 구간 마일을 직접 넣어야 해요.` : ''}` });
   };
   const lookup = async () => {
     if (!s.airline || !s.flightNo) return setLk({ ok: false, text: '항공사와 편명을 먼저 넣어 주세요.' });
@@ -342,7 +342,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
       </div>
       {lk && !lk.busy && (
         <div className={`lookup ${lk.ok ? '' : 'err'}`}>
-          {lk.source && <span className={`src ${lk.source === 'live' ? 'ke' : lk.source === 'ai' ? 'ai' : ''}`}>{LOOKUP_SOURCE[lk.source]}</span>}
+          {LOOKUP_SOURCE[lk.source] && <span className={`src ${lk.source === 'live' || lk.source === 'schedule' ? 'ke' : lk.source === 'ai' ? 'ai' : ''}`}>{LOOKUP_SOURCE[lk.source]}</span>}
           <span>{lk.text}</span>
           {lk.legs && (
             <div className="legs">
