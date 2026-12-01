@@ -10,7 +10,7 @@ import { FriendsView, FriendView, FriendsSection, FriendFlightRow } from './Frie
 import { AircraftView } from './Aircraft.jsx';
 import { normAircraft } from './aircraft.js';
 import { INVITE_PARAM, INVITE_KEY, newToken, buildPublic, togetherMap, flightKey } from './social.js';
-import { normNo } from './lookup.js';
+import { normNo, fetchTimes } from './lookup.js';
 import { WalletView, TierAddView, AlaskaView, SetupStart, ProgSwitch } from './Wallet.jsx';
 import { AccorAddView, AccorView, StayForm } from './Accor.jsx';
 import { dailyFx, cachedFx, effectiveEur } from './fx.js';
@@ -508,6 +508,54 @@ export default function App() {
     }, 4000);
     return () => clearTimeout(t);
   }, [phase, ad, flights, profile?.sample]);
+
+  // 대한항공·아시아나 앞으로 탈 항공편: 하루 한 번 공항 운항 스케줄과 비교해 바뀐 시각 반영
+  //  지난 항공편은 건드리지 않음. 직접 고친 시각(스케줄로 채운 값과 다름)도 그대로 둠
+  useEffect(() => {
+    if (phase !== 'ready' || profile?.sample) return;
+    const key = `tierrun:schedSync:${ad?.user?.id || 'local'}`;
+    let last = '';
+    try { last = localStorage.getItem(key) || ''; } catch { /* 무시 */ }
+    if (last === today) return;
+    const todo = flights.filter((f) => ['KE', 'OZ'].includes(String(f.airline).toUpperCase()) && f.date > today && f.from && f.to && f.flightNo).slice(0, 40);
+    if (!todo.length) return;
+    const t = setTimeout(async () => {
+      const res = new Map();
+      for (let i = 0; i < todo.length; i += 4) {
+        const part = await Promise.all(todo.slice(i, i + 4).map((f) => fetchTimes(f).then((r) => [f.id, r])));
+        for (const [id, r] of part) if (r) res.set(id, r);
+      }
+      try { localStorage.setItem(key, today); } catch { /* 무시 */ }
+      if (!res.size) return;
+      let changed = 0;
+      setState((st) => {
+        changed = 0;
+        return {
+        ...st,
+        flights: st.flights.map((f) => {
+          const r = res.get(f.id);
+          if (!r || f.date <= today) return f;
+          const prev = f.sched || {};
+          const n = { ...f, sched: { dep: r.dep, arr: r.arr, arrOffset: r.arrOffset ?? null } };
+          let diff = false;
+          const take = (k) => {
+            if (!r[k] || r[k] === f[k]) return;
+            if (f[k] && f[k] !== prev[k]) return; // 직접 넣은 시각
+            n[k] = r[k];
+            if (f[k]) diff = true;
+          };
+          take('dep');
+          take('arr');
+          if (r.arrOffset != null && r.arrOffset !== (+f.arrOffset || 0) && (prev.arrOffset == null ? !f.arr : (+f.arrOffset || 0) === prev.arrOffset)) { n.arrOffset = r.arrOffset; diff = true; }
+          if (diff) changed++;
+          return n;
+        }),
+        };
+      });
+      setTimeout(() => changed && say(`대한항공·아시아나 스케줄 변경 ${changed}편 시각을 고쳤어요`, null, 4000), 150);
+    }, 5000);
+    return () => clearTimeout(t);
+  }, [phase, today, flights.length, ad?.user?.id, profile?.sample]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 다른 화면으로 가면 친구 전체 지도는 닫음
   useEffect(() => { setFrMap(false); }, [stack?.name, stack?.uid]);

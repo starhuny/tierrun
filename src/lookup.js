@@ -119,3 +119,20 @@ export const LOOKUP_SOURCE = {
   live: '운항 정보',
   ai: 'AI 추정',
 };
+
+// 대한항공·아시아나 정기편 시각 (/api/schedule, 한국 공항 공개 운항 스케줄)
+//  → { dep, arr, arrOffset } 또는 null (키가 없거나 못 찾으면)
+export async function fetchTimes({ airline, flightNo, date, from, to }) {
+  const code = String(airline || '').toUpperCase();
+  const no = normNo(flightNo);
+  if (!['KE', 'OZ'].includes(code) || !no || !/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !/^[A-Z]{3}$/.test(from || '') || !/^[A-Z]{3}$/.test(to || '')) return null;
+  if (import.meta.env.VITE_TARGET === 'artifact') return null;
+  try {
+    const r = await fetch(`/api/schedule?${new URLSearchParams({ airline: code, no, date, from, to })}`);
+    if (!r.ok) return null;
+    const d = await r.json();
+    return d.found ? { dep: d.dep || '', arr: d.arr || '', arrOffset: d.arrOffset } : null;
+  } catch {
+    return null;
+  }
+}

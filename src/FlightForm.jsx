@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AIRLINES, AIRLINE, CREDIT, CABINS, CABIN, cabinFromClass, AIRLINE_GROUPS } from './skypass.js';
 import { defaultProgram, hasProgram, progEntry, walletOf, PROGRAMS } from './wallet.js';
 import { spFor, methodFor, METHODS, METHOD, CATS, CAT, asCategory, isOwn, isOneworld, METHOD_FROM_YEAR, LEGACY } from './alaska.js';
 import { findAirport } from './airports.js';
 import { baseMilesFor, defaultCredit, keClassRate, earnedMiles, flightPoints, fmtNum, fmtWon, uid, SOURCE_LABEL, gcMiles } from './core.js';
 import { aiFill } from './ai.js';
-import { lookupFlight, LOOKUP_SOURCE } from './lookup.js';
+import { lookupFlight, LOOKUP_SOURCE, fetchTimes } from './lookup.js';
 import { AIRCRAFT_GROUPS, normAircraft, isKnownAircraft } from './aircraft.js';
 import { Icon, RateSlider, AirportInput, WonInput, NumInput, Seg, AirlineMark, DateInput } from './ui.jsx';
 
@@ -101,6 +101,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
       program: s.program === 'AS' ? 'AS' : 'KE', usd: s.usd == null || s.usd === '' ? null : +s.usd, award: !!s.award, awardPts: s.awardPts == null || s.awardPts === '' ? null : +s.awardPts, asCat: s.asCat || '',
       price: priceMode === 'each' ? s.price : null, note: s.note || '',
       aircraft: normAircraft(s.aircraft), reg: String(s.reg || '').trim().toUpperCase(),
+      sched: s.sched && (s.sched.dep || s.sched.arr) ? s.sched : null,
     })),
     [segs, priceMode],
   );
@@ -281,6 +282,20 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
   const [lk, setLk] = useState(null); // { busy } | { ok, text, source, legs }
 
   // 편명으로는 출발·도착 공항만 채우고, 시각은 직접 입력
+  // 대한항공·아시아나: 날짜·구간이 정해지면 공항 운항 스케줄로 시각을 채움 (비어 있을 때만)
+  const [tm, setTm] = useState(null);
+  useEffect(() => {
+    if (!['KE', 'OZ'].includes(s.airline) || !s.flightNo || !s.date || !s.from || !s.to || s.dep || s.arr) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      const r = await fetchTimes(s);
+      if (!live || !r || (!r.dep && !r.arr)) return;
+      onChange({ dep: r.dep, arr: r.arr, ...(r.arrOffset != null ? { arrOffset: r.arrOffset } : {}), sched: { dep: r.dep, arr: r.arr, arrOffset: r.arrOffset ?? null } });
+      setTm(`운항 스케줄 시각 ${[r.dep && `출발 ${r.dep}`, r.arr && `도착 ${r.arr}`].filter(Boolean).join(' · ')}을 채웠어요.${r.dep && r.arr ? '' : ' 나머지 시각은 직접 넣어 주세요.'}`);
+    }, 400);
+    return () => { live = false; clearTimeout(t); };
+  }, [s.airline, s.flightNo, s.date, s.from, s.to]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const applyLeg = (leg, source) => {
     onChange({ from: leg.from, to: leg.to });
     const name = (c) => findAirport(c)?.city || c;
@@ -377,6 +392,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
         <Seg small light options={CABINS.map((c) => [c.id, c.name])} value={s.cabin || 'Y'} onChange={(v) => onChange(s.cls ? { cabin: v } : { cabin: v, rate: CABIN[v].rate })} />
       </div>
       <div className="row3" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
+        {tm && <div className="help" style={{ gridColumn: '1 / -1', margin: 0 }}>{tm}</div>}
         <label className="field"><span>출발 시각</span><DateInput type="time" value={s.dep} onChange={(v) => onChange({ dep: v })} /></label>
         <label className="field"><span>도착 시각</span><DateInput type="time" value={s.arr} onChange={(v) => onChange({ arr: v })} /></label>
         <label className="field"><span>도착일</span>
