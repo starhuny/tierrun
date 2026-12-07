@@ -364,7 +364,7 @@ export default {
   'cost.unpriced': "運賃未入力",
   'cost.tripsN': "{n}旅程",
   'cost.enter': "入力する",
-  'cost.sample': "サンプルデータです。設定で削除して自分のフライトで始められます。",
+  'cost.sample': "サンプルデータです。アプリ設定で削除して自分のフライトで始められます。",
   // 구간 마일 출처
   'src.ke': "大韓航空公式区間マイル",
   'src.gc': "大圏距離の推定",
@@ -767,7 +767,7 @@ export default {
   'fr.shareText': "{who}Status Walletで友達招待を送りました。開くとすぐに友達になります。",
   'fr.shareWho': "{name}さんが",
   'fr.kicker': "ステータス",
-  'fr.googleOnly': "友達機能はGoogleでログインしたときのみ使えます。設定でログアウトしてGoogleで入り直してください。",
+  'fr.googleOnly': "友達機能はGoogleでログインしたときのみ使えます。アプリ設定でログアウトしてGoogleで入り直してください。",
   'fr.myLink': "自分の招待リンク",
   'fr.copyLink': "リンクをコピー",
   'fr.share': "共有する",

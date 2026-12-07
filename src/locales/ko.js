@@ -366,7 +366,7 @@ export default {
   'cost.unpriced': "운임 미입력",
   'cost.tripsN': "{n}개 여정",
   'cost.enter': "입력하기",
-  'cost.sample': "예시 데이터예요. 설정에서 지우고 내 항공편으로 시작할 수 있어요.",
+  'cost.sample': "예시 데이터예요. 앱 설정에서 지우고 내 항공편으로 시작할 수 있어요.",
   // 구간 마일 출처
   'src.ke': "대한항공 공식 구간 마일",
   'src.gc': "대권거리 추정",
@@ -769,7 +769,7 @@ export default {
   'fr.shareText': "{who}Status Wallet에서 친구 초대를 보냈어요. 열면 바로 친구가 돼요.",
   'fr.shareWho': "{name}님이 ",
   'fr.kicker': "등급 현황",
-  'fr.googleOnly': "친구 기능은 Google로 로그인했을 때만 쓸 수 있어요. 설정에서 로그아웃 후 Google로 다시 들어와 주세요.",
+  'fr.googleOnly': "친구 기능은 Google로 로그인했을 때만 쓸 수 있어요. 앱 설정에서 로그아웃 후 Google로 다시 들어와 주세요.",
   'fr.myLink': "내 초대 링크",
   'fr.copyLink': "링크 복사",
   'fr.share': "공유하기",
