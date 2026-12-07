@@ -34,6 +34,7 @@ import { flightSP } from './alaska.js';
 })();
 import Settings, { emptyProfile } from './Settings.jsx';
 import AppSettings from './AppSettings.jsx';
+import { canAddToHome, localHint, setLocalHint } from './hints.js';
 import { FlightsView, DetailView, TierView, CostView, Head, MapStrip } from './views.jsx';
 import { Icon, Avatar } from './ui.jsx';
 
@@ -270,6 +271,7 @@ export default function App({ lang }) {
   const stays = hotels ? state.stays || [] : [];
   const ctx = { flights, trips, profile, today, user: ad?.user, together, friends, asProg, acProg, stays };
   const [alliance, setAlliance] = useState('ALL');
+  const [, setHintTick] = useState(0);
   const [setupPick, setSetupPick] = useState(null); // 처음 설정: { name, programs }
   const [tierProg, setTierProg] = useState(null); // 등급 현황 탭에서 보는 프로그램 (없으면 지갑 첫 카드)
   // ── 티어 지갑 ──
@@ -677,7 +679,21 @@ export default function App({ lang }) {
     ) : ad?.mode === 'local' ? (
       <div className="banner"><Icon name="cloud" size={16} />{ad.note}</div>
     ) : null;
-  const banner = yirBanner || banner0 ? <>{yirBanner}{banner0}</> : null;
+  // 아이폰 사파리: 홈 화면에 추가 안내 (X로 닫으면 이 계정에서는 다시 안 보임)
+  const a2hsOn = mobile && canAddToHome() && !profile?.hints?.a2hs && !localHint('a2hs');
+  const closeA2hs = () => {
+    setLocalHint('a2hs');
+    if (profile) setState((s) => ({ ...s, profile: { ...s.profile, hints: { ...(s.profile?.hints || {}), a2hs: true } } }));
+    else setHintTick((n) => n + 1);
+  };
+  const a2hsBanner = a2hsOn ? (
+    <div className="banner a2hs">
+      <Icon name="share" size={16} />
+      <span dangerouslySetInnerHTML={{ __html: t('a2hs.text') }} />
+      <button className="icon-btn xs" onClick={closeA2hs} aria-label={t('common.close')}><Icon name="close" size={14} /></button>
+    </div>
+  ) : null;
+  const banner = yirBanner || banner0 || a2hsBanner ? <>{yirBanner}{a2hsBanner}{banner0}</> : null;
 
   let content;
   if (view?.name === 'setupStart') {

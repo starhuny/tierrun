@@ -1076,4 +1076,6 @@ export default {
   'as2.fb.toast': "Message sent",
   // 앱 설정 이름
   'as2.nameHelp': "Shown to friends and on share images.",
+  // 홈 화면 안내
+  'a2hs.text': "Use it like an app: tap <b>Share → Add to Home Screen</b> in Safari. If you added it before, remove it and add it again to get the new icon.",
 };
