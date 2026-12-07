@@ -1,6 +1,7 @@
 // Flighty 앱에서 내보낸 CSV(FlightyExport-YYYY-MM-DD.csv) 읽기
 // 대한항공·스카이팀·아시아나 항공편만 골라 티어 트래커 항공편으로 바꿈 (적립률은 모두 100%)
 // 지갑에 알래스카가 있으면 원월드 항공편도 골라 알래스카 적립으로 넣음
+import { t } from './i18n.js';
 import { baseMilesFor, defaultCredit, uid } from './core.js';
 import { normAircraft, isKnownAircraft } from './aircraft.js';
 
@@ -53,11 +54,11 @@ const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000)
 // → { rows: [{ key, group, flight, dup }], total, skipped: { other, canceled } } | throws
 export function readFlighty(text, existing = [], { withOW = false } = {}) {
   const rows = parseCSV(text);
-  if (rows.length < 2) throw new Error('CSV에 항공편이 없어요.');
+  if (rows.length < 2) throw new Error(t('im.csvEmpty'));
   const head = rows[0].map((h) => h.trim());
   const col = (name) => head.indexOf(name);
   const need = ['Date', 'Airline', 'Flight', 'From', 'To'];
-  if (need.some((n) => col(n) < 0)) throw new Error('Flighty에서 내보낸 CSV가 아닌 것 같아요. (Date·Airline·Flight·From·To 열이 없어요)');
+  if (need.some((n) => col(n) < 0)) throw new Error(t('im.csvNotFlighty'));
   const C = {
     date: col('Date'), airline: col('Airline'), no: col('Flight'), from: col('From'), to: col('To'), canceled: col('Canceled'),
     dep: col('Gate Departure (Scheduled)'), arr: col('Gate Arrival (Scheduled)'), cabin: col('Cabin Class'), seat: col('Seat'),
