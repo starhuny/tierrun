@@ -55,7 +55,8 @@ async function items(url, query, key) {
   const out = [];
   for (let page = 1; page <= 20; page++) {
     u.searchParams.set('pageNo', String(page));
-    const r = await fetch(u, { signal: AbortSignal.timeout(9000) });
+    // 공공 API가 가끔 응답 없이 멈춰서 한 번 더 시도
+    const r = await fetch(u, { signal: AbortSignal.timeout(7000) }).catch(() => fetch(u, { signal: AbortSignal.timeout(7000) }));
     const txt = await r.text();
     if (!r.ok || txt.trimStart().startsWith('<')) throw new Error(`공공 API 응답 오류 (${r.status}${/SERVICE_KEY|SERVICE KEY/i.test(txt) ? ', 인증키 확인 필요' : ''})`);
     const j = JSON.parse(txt);
@@ -107,15 +108,6 @@ export default async function handler(req, res) {
   }
   const key = process.env.DATA_GO_KR_KEY;
   if (!key) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
-  if (req.query.diag === '1') { // 임시 점검
-    const out = [];
-    const code0 = `${airline}${+no}`;
-    let t0 = Date.now();
-    try { const l = await items(ICN_DEP, { numOfRows: '300', lang: 'K', airport: to }, key); out.push({ step: 'items', ms: Date.now() - t0, n: l.length, sample: l.filter((r) => /KE0*17$/.test(cell(r, 'flightid'))).map((r) => [cell(r, 'flightid'), cell(r, 'st'), cell(r, 'firstdate'), cell(r, 'lastdate'), cell(r, 'sunday')]) }); } catch (e) { out.push({ step: 'items', ms: Date.now() - t0, err: String(e?.message || e) }); }
-    t0 = Date.now();
-    try { out.push({ step: 'icn', ms: Date.now() - t0, r: await icn(code0, date, 'dep', to, key) }); } catch (e) { out.push({ step: 'icn', ms: Date.now() - t0, err: String(e?.message || e) }); }
-    return res.status(200).json(out);
-  }
   const code = `${airline}${+no}`;
   try {
     let dep = '', arr = '', arrOffset = null;
