@@ -82,7 +82,7 @@ export default function Settings({ profile, user, isSetup, setupTitle, onSave, o
             <p style={{ margin: 0, fontSize: 14 }} dangerouslySetInnerHTML={{ __html: t('st.setupNote') }} />
           </div>
         )}
-        <label className="field"><span>{t('w.name')}</span><input className="input" value={p.name} placeholder={t('w.namePh')} onChange={(e) => set({ name: e.target.value })} /></label>
+        {isSetup && <label className="field"><span>{t('w.name')}</span><input className="input" value={p.name} placeholder={t('w.namePh')} onChange={(e) => set({ name: e.target.value })} /></label>}
 
         <div className="field">
           <span>{t('st.curTier')}</span>

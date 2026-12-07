@@ -1076,4 +1076,6 @@ export default {
   'as2.fb.fallback': "지금은 앱에서 바로 보낼 수 없어요.",
   'as2.fb.openMail': "메일 앱으로 보내기",
   'as2.fb.toast': "문의를 보냈어요",
+  // 앱 설정 이름
+  'as2.nameHelp': "친구 목록과 공유 이미지에 이 이름이 보여요.",
 };

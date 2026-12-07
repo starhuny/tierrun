@@ -1074,4 +1074,6 @@ export default {
   'as2.fb.fallback': "現在アプリから直接送信できません。",
   'as2.fb.openMail': "メールアプリで送る",
   'as2.fb.toast': "送信しました",
+  // 앱 설정 이름
+  'as2.nameHelp': "友達リストと共有画像に表示されます。",
 };

@@ -6,7 +6,7 @@ import { Icon, Seg } from './ui.jsx';
 
 const FEEDBACK_TO = 'bpplefly@gmail.com';
 
-export default function AppSettings({ profile, user, mode, note, flightCount = 0, onHotels, onExport, onImport, onReset, onSignOut, onSample, onFlighty, onFeedback, onClose }) {
+export default function AppSettings({ profile, user, onRename, mode, note, flightCount = 0, onHotels, onExport, onImport, onReset, onSignOut, onSample, onFlighty, onFeedback, onClose }) {
   const [pref, setPref] = useState(getLangPref);
   const dev = LANGS.find((l) => l.id === deviceLang());
   const hotels = hotelsOn(profile);
@@ -33,6 +33,8 @@ export default function AppSettings({ profile, user, mode, note, flightCount = 0
         <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}><Icon name="close" size={18} /></button>
       </div>
       <div className="form">
+        {profile && onRename && <NameField name={profile.name || user?.name || ''} onSave={onRename} />}
+
         <div className="field">
           <span>{t('settings.language')} · Language</span>
           <Seg small options={[['auto', t('as2.auto')], ...LANGS.map((l) => [l.id, l.label])]} value={pref} onChange={choose} />
@@ -75,6 +77,22 @@ export default function AppSettings({ profile, user, mode, note, flightCount = 0
         <Feedback user={user} flightCount={flightCount} onSent={onFeedback} />
       </div>
     </div>
+  );
+}
+
+function NameField({ name, onSave }) {
+  const [v, setV] = useState(name);
+  const save = () => {
+    const x = v.trim().slice(0, 20);
+    if (!x) { setV(name); return; }
+    if (x !== name) onSave(x);
+  };
+  return (
+    <label className="field">
+      <span>{t('w.name')}</span>
+      <input className="input" value={v} maxLength={20} placeholder={t('w.namePh')} onChange={(e) => setV(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <small className="help" style={{ marginTop: 4 }}>{t('as2.nameHelp')}</small>
+    </label>
   );
 }
 

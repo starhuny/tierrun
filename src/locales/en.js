@@ -1074,4 +1074,6 @@ export default {
   'as2.fb.fallback': "Can't send from the app right now.",
   'as2.fb.openMail': "Send with your mail app",
   'as2.fb.toast': "Message sent",
+  // 앱 설정 이름
+  'as2.nameHelp': "Shown to friends and on share images.",
 };

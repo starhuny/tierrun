@@ -712,6 +712,7 @@ export default function App({ lang }) {
       <AppSettings
         profile={profile}
         user={ad?.user}
+        onRename={(name) => { setState((s) => ({ ...s, profile: { ...s.profile, name } })); say(t('wallet.renamed')); }}
         mode={ad?.mode}
         note={ad?.note}
         flightCount={flights.length}
