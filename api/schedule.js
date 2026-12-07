@@ -125,11 +125,20 @@ export default async function handler(req, res) {
   if (!key.length) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
   const code = `${airline}${+no}`;
   if (req.query.diag === '1') { // 임시 점검
-    try {
-      const l = await items(KAC_DOM, { _type: 'json', schDate: ymd(date), schDeptCityCode: from, numOfRows: '500' }, key);
-      const ke = l.filter((r) => JSON.stringify(r).includes(airline));
-      return res.status(200).json({ n: l.length, fields: Object.keys(l[0] || {}), first: l[0] || null, ke: ke.slice(0, 40).map((r) => [cell(r, 'domesticNum'), cell(r, 'domesticStartTime'), cell(r, 'arrivalcityCode'), cell(r, 'domesticStdate'), cell(r, 'domesticEddate')].join(' ')) });
-    } catch (e) { return res.status(200).json({ err: key.reduce((m, k) => m.split(k).join('***'), String(e?.message || e)) }); }
+    const out = [];
+    const vars = [
+      ['dom-cur', KAC_DOM, { _type: 'json', schDate: ymd(date), schDeptCityCode: from }],
+      ['dom-nodate', KAC_DOM, { _type: 'json', schDeptCityCode: from }],
+      ['dom-bare', KAC_DOM, {}],
+      ['dom-air', KAC_DOM, { schAirLine: airline, schFlightNum: `${airline}${no}` }],
+      ['root', 'https://apis.data.go.kr/B551178/flight-schedule', {}],
+    ];
+    for (const [name, url, q] of vars) {
+      const u = new URL(url);
+      for (const [k, v] of Object.entries({ type: 'json', pageNo: '1', numOfRows: '3', ...q })) u.searchParams.set(k, v);
+      try { const txt = await page(u, key, url); out.push({ name, body: txt.slice(0, 700) }); } catch (e) { out.push({ name, err: String(e?.message || e) }); }
+    }
+    return res.status(200).json(key.reduce((m, k) => m.split(k).join('***'), JSON.stringify(out)));
   }
   try {
     let dep = '', arr = '', arrOffset = null;
