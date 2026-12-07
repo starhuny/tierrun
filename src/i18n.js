@@ -88,3 +88,11 @@ export const nf = (n, opts) => Math.round(n).toLocaleString(locale(), opts);
 export function dateLabel(d, { year = false, weekday = true } = {}) {
   return new Intl.DateTimeFormat(locale(), { ...(year ? { year: 'numeric' } : {}), month: lang === 'ko' || lang === 'ja' ? 'long' : 'short', day: 'numeric', ...(weekday ? { weekday: 'short' } : {}) }).format(d);
 }
+
+// 데이터 객체의 글자 칸을 언어별로: tProps(obj, { name: 'key.name' })  (읽을 때마다 현재 언어로)
+export function tProps(obj, map) {
+  for (const [field, key] of Object.entries(map)) {
+    Object.defineProperty(obj, field, { get: () => (typeof key === 'function' ? key() : t(key)), enumerable: true, configurable: true });
+  }
+  return obj;
+}

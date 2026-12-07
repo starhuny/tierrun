@@ -4,6 +4,7 @@
 // - 적립 방식은 1년에 한 번 고르고, 지금 고르면 2027년 1월 1일 출발편부터 적용 (소급 없음)
 // - 2026년 탑승분은 2026년 기준: 구간 거리 1:1, 500마일 미만은 500, 비즈니스·퍼스트는 125%
 import { AIRLINE } from './skypass.js';
+import { t, tProps, getLang, nf } from './i18n.js';
 
 export const AS_PROGRAM = 'AS';
 export const METHOD_FROM_YEAR = 2027;
@@ -15,7 +16,12 @@ export const AS_TIERS = [
   { id: 'PLAT', name: '플래티넘', en: 'Platinum', ow: '에메랄드', sp: 80000, bonus: 100, bg: 'linear-gradient(135deg,#5e6b7a 0%,#3f4a57 55%,#2a323c 100%)', ink: '#ffffff', gem: '#13a36b' },
   { id: 'TITAN', name: '티타늄', en: 'Titanium', ow: '에메랄드', sp: 135000, bonus: 150, bg: 'linear-gradient(135deg,#2c2e33 0%,#18191c 55%,#0b0b0d 100%)', ink: '#ffffff', gem: '#13a36b' },
 ];
-export const AS_TIER = Object.fromEntries(AS_TIERS.map((t) => [t.id, t]));
+const OW_KEY = { 루비: 'ruby', 사파이어: 'sapphire', 에메랄드: 'emerald' };
+for (const x of AS_TIERS) {
+  const ko = x.name, owKo = x.ow;
+  tProps(x, { name: () => (getLang() === 'ko' ? ko : x.en), ow: () => (owKo ? t(`as.ow.${OW_KEY[owKo]}`) : '') });
+}
+export const AS_TIER = Object.fromEntries(AS_TIERS.map((x) => [x.id, x]));
 
 export const METHODS = [
   { id: 'distance', name: '거리 기준', short: '거리', desc: '1마일 = 1SP · 좌석 등급과 상관없이 같아요 · 마일 항공권도 거리만큼', good: '원월드 (할인) 이코노미 장거리를 자주 탈 때' },
@@ -24,6 +30,8 @@ export const METHODS = [
 ];
 // 2026년 탑승분 (적립 방식 선택 전 규칙)
 export const LEGACY = { id: 'legacy', name: '2026년 기준', short: '2026', desc: '구간 거리 1:1 · 500마일 미만은 500 · 비즈니스·퍼스트 125%', min: 500, premium: 125 };
+for (const m of METHODS) tProps(m, { name: `as.m.${m.id}`, short: `as.m.${m.id}.short`, desc: `as.m.${m.id}.desc`, good: `as.m.${m.id}.good` });
+tProps(LEGACY, { name: 'as.m.legacy', desc: 'as.m.legacy.desc' });
 export const METHOD = Object.fromEntries([...METHODS, LEGACY].map((m) => [m.id, m]));
 
 // 마일스톤 보상 (고르는 개수)
@@ -42,6 +50,9 @@ export const CATS = [
   { id: 'F', name: '퍼스트', rate: 250 },
   { id: 'X', name: '적립 불가 클래스', rate: 0 },
 ];
+for (const c of CATS) tProps(c, { name: `as.cat.${c.id}` });
+// 마일스톤 보상 이름
+export const msLabel = (id) => t(`as.ms.${id}`);
 export const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
 
 // 제휴사 예약 클래스 (정리표 별첨1)
@@ -65,9 +76,9 @@ export const methodFor = (prog, date) => (year(date) >= METHOD_FROM_YEAR ? prog?
 export function asCategory(f) {
   if (f.asCat && CAT[f.asCat]) return { cat: f.asCat, how: 'manual' };
   const c = String(f.cls || '').toUpperCase();
-  const t = PARTNER_CLASS[f.airline];
-  if (t && c) {
-    for (const k of ['C', 'W', 'Y', 'DY']) if (t[k]?.includes(c)) return { cat: k, how: 'table' };
+  const tbl = PARTNER_CLASS[f.airline];
+  if (tbl && c) {
+    for (const k of ['C', 'W', 'Y', 'DY']) if (tbl[k]?.includes(c)) return { cat: k, how: 'table' };
     return { cat: 'X', how: 'table' };
   }
   const cab = f.cabin || 'Y';
@@ -81,33 +92,33 @@ export function asCategory(f) {
 // 반환: { sp, est, why }  est = 추정값(운임·포인트 미입력 등)
 export function spFor(f, method) {
   const dist = Math.max(0, Math.round(+f.baseMiles || 0));
-  if (method === 'segment') return { sp: 500, est: false, why: '편명당 500' };
+  if (method === 'segment') return { sp: 500, est: false, why: t('as.why.seg') };
   if (method === 'legacy') {
     // 2026년: 최소 500마일 보장 + 비즈니스·퍼스트 125%
     const base = dist ? Math.max(LEGACY.min, dist) : 0;
     const prem = !f.award && ['C', 'F'].includes(asCategory(f).cat);
     const sp = prem ? Math.floor((base * LEGACY.premium) / 100) : base;
-    const parts = [`${base.toLocaleString('ko-KR')}마일${dist && dist < LEGACY.min ? ' (최소 500)' : ''}`];
-    if (prem) parts.push(`× ${LEGACY.premium}% (비즈니스)`);
+    const parts = [`${t('as.why.mi', { n: nf(base) })}${dist && dist < LEGACY.min ? t('as.why.min500') : ''}`];
+    if (prem) parts.push(t('as.why.biz', { p: LEGACY.premium }));
     return { sp, est: !dist, why: parts.join(' ') };
   }
-  if (method === 'distance') return { sp: dist, est: !dist, why: `${dist.toLocaleString('ko-KR')}마일 × 1` };
+  if (method === 'distance') return { sp: dist, est: !dist, why: t('as.why.dist', { n: nf(dist) }) };
   // 달러 기준
   if (f.award) {
     const pts = +f.awardPts || 0;
-    if (pts > 0) return { sp: Math.floor(pts / 20), est: false, why: `사용 ${pts.toLocaleString('ko-KR')}포인트 ÷ 20` };
-    return { sp: 0, est: true, why: '사용 포인트를 넣으면 계산돼요' };
+    if (pts > 0) return { sp: Math.floor(pts / 20), est: false, why: t('as.why.award', { n: nf(pts) }) };
+    return { sp: 0, est: true, why: t('as.why.awardNone') };
   }
   if (isOwn(f.airline)) {
     const usd = +f.usd || 0;
-    if (usd > 0) return { sp: Math.round(usd * 5), est: false, why: `$${usd.toLocaleString('ko-KR')} × 5` };
+    if (usd > 0) return { sp: Math.round(usd * 5), est: false, why: `$${nf(usd)} × 5` };
     const c = String(f.cls || '').toUpperCase();
     const r = OWN_RATE[c] ?? (f.cabin === 'C' || f.cabin === 'F' ? 150 : 100);
-    return { sp: Math.floor((dist * r) / 100), est: true, why: `운임(USD)을 넣으면 정확해요 · 지금은 ${dist.toLocaleString('ko-KR')}마일 × ${r}%로 추정` };
+    return { sp: Math.floor((dist * r) / 100), est: true, why: t('as.why.ownEst', { n: nf(dist), r }) };
   }
   const { cat, how } = asCategory(f);
   const r = CAT[cat].rate;
-  return { sp: Math.floor((dist * r) / 100), est: how === 'guess', why: `${dist.toLocaleString('ko-KR')}마일 × ${r}% (${CAT[cat].name})` };
+  return { sp: Math.floor((dist * r) / 100), est: how === 'guess', why: t('as.why.cat', { n: nf(dist), r, c: CAT[cat].name }) };
 }
 
 export const flightSP = (f, prog) => spFor(f, methodFor(prog, f.date));
@@ -133,8 +144,8 @@ export function asYear(prog, flights, yr, today, method) {
   return { year: yr, base, conf, plan, all: conf + plan, rows, est };
 }
 
-export const tierBySP = (sp) => [...AS_TIERS].reverse().find((t) => sp >= t.sp) || AS_TIERS[0];
-export const nextTier = (sp) => AS_TIERS.find((t) => t.sp > sp) || null;
+export const tierBySP = (sp) => [...AS_TIERS].reverse().find((x) => sp >= x.sp) || AS_TIERS[0];
+export const nextTier = (sp) => AS_TIERS.find((x) => x.sp > sp) || null;
 
 // 진행 상황 요약 (카드·띠용)
 export function asSummary(prog, flights, today, yr = year(today)) {
@@ -150,7 +161,7 @@ export function asSummary(prog, flights, today, yr = year(today)) {
     earnedPlan: tierBySP(y.all),
     next: nt,
     // 지금 등급 이하 목표면 '유지', 위면 승급
-    goal: nt ? (nt.sp <= held.sp ? `${nt.name} 유지` : nt.name) : '',
+    goal: nt ? (nt.sp <= held.sp ? t('as.retain', { name: nt.name }) : nt.name) : '',
     rem: nt ? nt.sp - y.conf : 0,
     remPlan: nt ? Math.max(0, nt.sp - y.all) : 0,
     nextMs: ms,
