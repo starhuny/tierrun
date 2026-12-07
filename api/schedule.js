@@ -4,7 +4,7 @@
 //   - 인천공항: 인천국제공항공사 여객편 정기 운항 스케줄 (PaxFltSched) — 인천 쪽 시각
 //   - 김포·김해·제주 등: 한국공항공사 항공기 운항 스케줄 (flight-schedule/dom·int)
 //     국내선은 출발·도착 시각 모두, 국제선은 한국 공항 쪽 시각
-// 환경 변수: DATA_GO_KR_KEY (공공데이터포털 일반 인증키, Decoding 값)
+// 환경 변수: DATA_GO_KR_KEY (공공데이터포털 일반 인증키, Decoding 값), 키가 하나 더 있으면 DATA_GO_KR_KEY2
 // 같은 조회는 Vercel CDN에 하루 캐시 → 하루에 한 번 바뀐 스케줄 반영
 export const config = { maxDuration: 20 };
 
@@ -46,19 +46,34 @@ function operates(row, date, first, last, days) {
   return cell(row, days[wd]).toUpperCase() === 'Y';
 }
 
-async function items(url, query, key) {
-  const u = new URL(url);
-  for (const [k, v] of Object.entries({ ...query, serviceKey: key, type: 'json', pageNo: '1', numOfRows: query.numOfRows || '1000' })) u.searchParams.set(k, v);
-  const id = u.toString().replace(/serviceKey=[^&]*/, '');
-  const hit = mem.get(id);
-  if (hit && Date.now() - hit.t < H6) return hit.items;
-  const out = [];
-  for (let page = 1; page <= 20; page++) {
-    u.searchParams.set('pageNo', String(page));
+// 인증키가 둘이면 (DATA_GO_KR_KEY, DATA_GO_KR_KEY2) API마다 되는 키를 찾아 기억
+const goodKey = new Map(); // url → 키 순번
+async function page(u, keys, url) {
+  const start = goodKey.get(url) || 0;
+  let last;
+  for (let i = 0; i < keys.length; i++) {
+    const ki = (start + i) % keys.length;
+    u.searchParams.set('serviceKey', keys[ki]);
     // 공공 API가 가끔 응답 없이 멈춰서 한 번 더 시도
     const r = await fetch(u, { signal: AbortSignal.timeout(7000) }).catch(() => fetch(u, { signal: AbortSignal.timeout(7000) }));
     const txt = await r.text();
-    if (!r.ok || txt.trimStart().startsWith('<')) throw new Error(`공공 API 응답 오류 (${r.status}${/SERVICE_KEY|SERVICE KEY/i.test(txt) ? ', 인증키 확인 필요' : ''})`);
+    const keyErr = r.status === 401 || r.status === 403 || /SERVICE_KEY|SERVICE KEY/i.test(txt);
+    if (r.ok && !txt.trimStart().startsWith('<')) { goodKey.set(url, ki); return txt; }
+    last = new Error(`공공 API 응답 오류 (${r.status}${keyErr ? ', 인증키 확인 필요' : ''})`);
+    if (!keyErr) break;
+  }
+  throw last;
+}
+async function items(url, query, keys) {
+  const u = new URL(url);
+  for (const [k, v] of Object.entries({ ...query, type: 'json', pageNo: '1', numOfRows: query.numOfRows || '1000' })) u.searchParams.set(k, v);
+  const id = u.toString();
+  const hit = mem.get(id);
+  if (hit && Date.now() - hit.t < H6) return hit.items;
+  const out = [];
+  for (let pg = 1; pg <= 20; pg++) {
+    u.searchParams.set('pageNo', String(pg));
+    const txt = await page(u, keys, url);
     const j = JSON.parse(txt);
     const root = j?.response || j;
     const code = root?.header?.resultCode;
@@ -106,8 +121,8 @@ export default async function handler(req, res) {
   if (!['KE', 'OZ'].includes(airline) || !no || !date || !/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) {
     return res.status(400).json({ error: 'airline(KE·OZ), no, date, from, to가 필요해요.' });
   }
-  const key = process.env.DATA_GO_KR_KEY;
-  if (!key) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
+  const key = [process.env.DATA_GO_KR_KEY, process.env.DATA_GO_KR_KEY2].map((k) => String(k || '').trim()).filter(Boolean);
+  if (!key.length) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
   const code = `${airline}${+no}`;
   try {
     let dep = '', arr = '', arrOffset = null;
@@ -136,6 +151,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ found, dep, arr, arrOffset, source: '공항 운항 스케줄' });
   } catch (e) {
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ found: false, error: String(e?.message || e).replace(key, '***').slice(0, 200) });
+    return res.status(200).json({ found: false, error: key.reduce((m, k) => m.split(k).join('***'), String(e?.message || e)).slice(0, 200) });
   }
 }
