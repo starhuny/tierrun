@@ -19,7 +19,7 @@ const shadow = /(?:\b(?:const|let|var)\s+t\b|for\s*\(\s*const\s+t\s+of|\(\s*t\s*
 for (const f of readdirSync(new URL('../src/', import.meta.url))) {
   if (!/\.(js|jsx)$/.test(f)) continue;
   const src = readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
-  if (!/import \{[^}]*\bt\b[^}]*\} from '\.\/i18n\.js'/.test(src)) continue;
+  if (!/import \{[^}]*\bt\b(?!\s+as)[^}]*\} from '\.\/i18n\.js'/.test(src)) continue;
   src.split('\n').forEach((l, i) => { if (shadow.test(l) && !/^\s*\/\//.test(l)) console.log(`가림 주의 ${f}:${i + 1}: ${l.trim().slice(0, 100)}`); });
 }
 process.exitCode = bad ? 1 : 0;

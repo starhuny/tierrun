@@ -1,4 +1,5 @@
 import { t, getLang } from './i18n.js';
+import { AIRLINE_EN, AIRLINE_JA } from './airlineNames.js';
 // 스카이패스 기준 데이터
 // - 구간별 적립 마일리지: 대한항공 홈페이지 '구간별 적립 마일리지' (일반석 편도, 적립률 100% 기준)
 //   대한항공이 직접 운항하는 정기편에 적용. 표에 없는 구간은 대권거리로 추정합니다.
@@ -195,6 +196,11 @@ export const AIRLINES = [
   { code: 'RS', name: '에어서울', credit: 'NONE', alliance: null, color: '#2aa7a0' },
   { code: 'WE', name: '파라타항공', credit: 'NONE', alliance: null, color: '#2b3a67' },
 ];
+// 항공사 이름: 언어별 (없으면 영어 → 한국어)
+for (const a of AIRLINES) {
+  const ko = a.name;
+  Object.defineProperty(a, 'name', { get: () => { const l = getLang(); return l === 'ko' ? ko : (l === 'ja' && AIRLINE_JA[a.code]) || AIRLINE_EN[a.code] || ko; }, enumerable: true });
+}
 export const AIRLINE = Object.fromEntries(AIRLINES.map((a) => [a.code, a]));
 
 // 등급

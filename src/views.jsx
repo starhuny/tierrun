@@ -1,11 +1,10 @@
 import { t } from './i18n.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { findAirport, cityName } from './airports.js';
+import { findAirport, cityName, airportName } from './airports.js';
 import { AIRLINE, CREDIT, TIER, TIERS, CABIN } from './skypass.js';
 import {
   fmtDate, fmtDot, fmtNum, fmtWon, fmtWonShort, daysBetween, earnedMiles, flightPoints, flightCost, layover, fmtDuration,
-  sortFlights, contributionOf, SOURCE_LABEL, isDomesticKR, tripFlights, cabinOf, baselineDate, BASE_KEYS,
-} from './core.js';
+  sortFlights, contributionOf, SOURCE_LABEL, isDomesticKR, tripFlights, cabinOf, baselineDate, BASE_KEYS, sourceLabel } from './core.js';
 import { Icon, AirlineMark, Bar, Ring, Avatar } from './ui.jsx';
 import Globe from './Globe.jsx';
 import { FriendsSection, FriendFace } from './Friends.jsx';
@@ -465,34 +464,34 @@ function AsEarnCard({ f, ctx }) {
   return (
     <>
       <div className="card">
-        <div className="card-h"><span>알래스카 상태포인트</span><span className="badge cr-AS">{METHOD[m].name}</span></div>
+        <div className="card-h"><span>{t('asd.title')}</span><span className="badge cr-AS">{METHOD[m].name}</span></div>
         <div className="calc num">
-          <span className="muted">계산</span><b style={{ fontSize: 14 }}>{r.why}</b>
-          {!f.award && (m === 'legacy' || !isOwn(f.airline)) && <><span className="muted">좌석 구분 {cat.how === 'table' ? `(${f.cls} 클래스 표)` : cat.how === 'guess' ? '(예약 클래스 미입력)' : ''}</span><b style={{ fontSize: 14 }}>{m === 'legacy' ? (['C', 'F'].includes(cat.cat) ? '비즈니스·퍼스트 125%' : '이코노미 100%') : `${CAT[cat.cat].name} ${CAT[cat.cat].rate}%`}</b></>}
+          <span className="muted">{t('asd.calc')}</span><b style={{ fontSize: 14 }}>{r.why}</b>
+          {!f.award && (m === 'legacy' || !isOwn(f.airline)) && <><span className="muted">{t('asd.seat')} {cat.how === 'table' ? t('asd.seatTable', { c: f.cls }) : cat.how === 'guess' ? t('asd.seatGuess') : ''}</span><b style={{ fontSize: 14 }}>{m === 'legacy' ? (['C', 'F'].includes(cat.cat) ? t('asd.legacyBizFirst') : t('asd.legacyEco')) : `${CAT[cat.cat].name} ${CAT[cat.cat].rate}%`}</b></>}
           <div className="eq">
-            <span className="muted">{past ? '적립' : '적립 예정'}</span>
+            <span className="muted">{past ? t('asd.earned') : t('asd.earning')}</span>
             <b>{fmtNum(r.sp)}<small style={{ fontSize: 14, marginLeft: 3 }}>SP</small></b>
           </div>
         </div>
-        {r.est && <div className="notice" style={{ marginTop: 10 }}>{f.award ? '마일 항공권은 사용한 포인트를 넣으면 달러 기준 적립을 계산해요.' : isOwn(f.airline) ? '알래스카·하와이안 편은 세금을 뺀 운임(USD)을 넣으면 정확해져요.' : '예약 클래스를 넣으면 좌석 구분을 정확히 판정해요.'}</div>}
-        {!prog && <div className="notice" style={{ marginTop: 10 }}>알래스카 티어가 지갑에 없어요. 지갑에서 추가하면 등급 진행률에 들어가요.</div>}
+        {r.est && <div className="notice" style={{ marginTop: 10 }}>{f.award ? t('asd.estAward') : isOwn(f.airline) ? t('asd.estOwn') : t('asd.estClass')}</div>}
+        {!prog && <div className="notice" style={{ marginTop: 10 }}>{t('asd.noProg')}</div>}
       </div>
       {m === 'legacy' ? (
-        <div className="card"><p className="muted" style={{ margin: 0, fontSize: 14 }}>2026년 탑승분은 <b>2026년 기준</b>(구간 거리 1:1 · 500마일 미만은 500 · 비즈니스·퍼스트 125%)으로 계산해요. 2027년 1월 1일 출발편부터는 고른 적립 방식(거리·달러·구간)으로 계산돼요.</p></div>
+        <div className="card"><p className="muted" style={{ margin: 0, fontSize: 14 }} dangerouslySetInnerHTML={{ __html: t('asd.rule2026') }} /></div>
       ) : (
         <div className="card">
-          <div className="card-h"><span>적립 방식별로 계산하면</span></div>
+          <div className="card-h"><span>{t('asd.byMethod')}</span></div>
           <div className="mini3 num">
             {METHODS.map((x) => {
               const v = spFor(f, x.id);
-              return <div key={x.id} className={x.id === m ? 'on' : ''}><span>{x.short}{x.id === m ? ' · 내 선택' : ''}</span><b>{fmtNum(v.sp)}{v.est ? '*' : ''}</b></div>;
+              return <div key={x.id} className={x.id === m ? 'on' : ''}><span>{x.short}{x.id === m ? t('asd.mine') : ''}</span><b>{fmtNum(v.sp)}{v.est ? '*' : ''}</b></div>;
             })}
           </div>
         </div>
       )}
       {s && s.next && (
         <div className="card">
-          <div className="card-h"><span>{yr}년 {s.goal}까지 기여</span><span className="faint">{past ? '확정' : '예정'}</span></div>
+          <div className="card-h"><span>{t('asd.contrib', { y: yr, g: s.goal })}</span><span className="faint">{past ? t('common.confirmed') : t('common.planned')}</span></div>
           <div className="contrib num">
             <div className="row">
               <span>+{fmtNum(r.sp)} SP</span>
@@ -515,13 +514,13 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
   const cost = flightCost(f, flights, trips, ctx.asProg);
   const isAS = f.program === 'AS';
   const units = isAS ? flightSP(f, ctx.asProg).sp : e;
-  const U = isAS ? '포인트' : '마일';
+  const U = isAS ? t('unit.point') : t('unit.mile');
   const trip = f.tripId ? trips[f.tripId] : null;
   const sibs = f.tripId ? tripFlights(flights, f.tripId) : [f];
   const contrib = contributionOf(f, profile);
   const d = daysBetween(today, f.date);
   const km = f.baseMiles ? Math.round(f.baseMiles * 1.609344) : null;
-  const cabin = CABIN[cabinOf(f)]?.name || '일반석';
+  const cabin = CABIN[cabinOf(f)]?.name || t('cabin.Y');
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="fade-in">
@@ -531,14 +530,14 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
           <div className="k num">{f.airline} {f.flightNo} · {fmtDate(f.date, { year: true })}</div>
           <h2>{routeTitle(f)}</h2>
         </div>
-        <button className="icon-btn" onClick={onClose} aria-label="닫기"><Icon name="close" size={18} /></button>
+        <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}><Icon name="close" size={18} /></button>
       </div>
       <div style={{ padding: '4px 20px 0', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-        {d < 0 ? <span className="badge good"><Icon name="check" size={13} stroke={3} />탑승 완료 · 확정 실적</span> : d === 0 ? <span className="badge">오늘 출발</span> : <span className="badge">D-{d} · 예정 실적</span>}
+        {d < 0 ? <span className="badge good"><Icon name="check" size={13} stroke={3} />{t('fd.flownConf')}</span> : d === 0 ? <span className="badge">{t('fd.today')}</span> : <span className="badge">{t('fd.dPlan', { d })}</span>}
         <CabinBadge f={f} />
         <span className="badge gray">{AIRLINE[f.airline]?.name || f.airline}</span>
         {(f.aircraft || f.reg) && <span className="badge gray"><Icon name="plane" size={12} />{[f.aircraft, f.reg].filter(Boolean).join(' · ')}</span>}
-        {isDomesticKR(f.from, f.to) ? <span className="badge gray">국내선</span> : <span className="badge gray">국제선</span>}
+        {isDomesticKR(f.from, f.to) ? <span className="badge gray">{t('fd.dom')}</span> : <span className="badge gray">{t('fd.intl')}</span>}
       </div>
       {mobile && (
         <div className="mini-map">
@@ -546,26 +545,26 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
         </div>
       )}
       <div className="leg" style={{ marginTop: 10 }}>
-        <div className="ap">{f.from} · {a?.name || '공항 정보 없음'}</div>
+        <div className="ap">{f.from} · {airportName(a) || t('fd.noAirport')}</div>
         <div className="tm num">{f.dep || '—'}</div>
-        <div className="sub">출발 · {fmtDate(f.date)}</div>
+        <div className="sub">{t('fd.dep', { d: fmtDate(f.date) })}</div>
       </div>
-      <div className="legline num"><Icon name="plane" size={14} />{f.baseMiles ? `${fmtNum(f.baseMiles)} mi · ${fmtNum(km)} km` : '거리 정보 없음'}</div>
+      <div className="legline num"><Icon name="plane" size={14} />{f.baseMiles ? `${fmtNum(f.baseMiles)} mi · ${fmtNum(km)} km` : t('list.noDistance')}</div>
       <div className="leg">
-        <div className="ap">{f.to} · {b?.name || '공항 정보 없음'}</div>
+        <div className="ap">{f.to} · {airportName(b) || t('fd.noAirport')}</div>
         <div className="tm num">{f.arr || '—'}{+f.arrOffset ? <sup>+{f.arrOffset}</sup> : null}</div>
-        <div className="sub">도착</div>
+        <div className="sub">{t('fd.arr')}</div>
       </div>
 
       {ctx.together?.get(f.id) && (
         <div className="pad" style={{ marginTop: 14 }}>
           <div className="card together-card">
-            <div className="card-h"><span>같은 비행기 타는 친구</span></div>
+            <div className="card-h"><span>{t('fd.friends')}</span></div>
             {ctx.together.get(f.id).map((fr) => (
               <div key={fr.uid} className="tg-row">
                 <FriendFace fr={fr} size={32} />
-                <b>{fr.name || '친구'}</b>
-                <span className="muted" style={{ fontSize: 13 }}>{f.airline} {f.flightNo} 같이 가요</span>
+                <b>{fr.name || t('common.friend')}</b>
+                <span className="muted" style={{ fontSize: 13 }}>{t('fd.together', { code: `${f.airline} ${f.flightNo}` })}</span>
               </div>
             ))}
           </div>
@@ -574,19 +573,19 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
       <div className="pad" style={{ marginTop: 14 }}>
         {f.program === 'AS' ? <AsEarnCard f={f} ctx={ctx} /> : (
         <div className="card">
-          <div className="card-h"><span>스카이패스 적립</span><span className={`badge ${f.credit === 'ST' || f.credit === 'OT' ? `cr-${f.credit}` : 'gray'}`}>{CREDIT[f.credit]?.label}</span></div>
+          <div className="card-h"><span>{t('fd.keEarn')}</span><span className={`badge ${f.credit === 'ST' || f.credit === 'OT' ? `cr-${f.credit}` : 'gray'}`}>{CREDIT[f.credit]?.label}</span></div>
           {f.credit === 'NONE' ? (
-            <p className="muted" style={{ margin: 0, fontSize: 14 }}>이 항공편은 스카이패스 등급 실적에 넣지 않았어요. 편집에서 실적 구분을 바꿀 수 있어요.</p>
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>{t('fd.notCounted')}</p>
           ) : (
             <div className="calc num">
-              <span className="muted">구간 마일 <span className={`src ${f.baseSource || ''}`}>{SOURCE_LABEL[f.baseSource] || '직접 입력'}</span></span>
+              <span className="muted">{t('fd.segMiles')} <span className={`src ${f.baseSource || ''}`}>{sourceLabel(f.baseSource)}</span></span>
               <b>{fmtNum(f.baseMiles)}</b>
-              <span className="muted">적립률 · {cabin}{f.cls ? ` ${f.cls.toUpperCase()} 클래스` : ''}</span>
+              <span className="muted">{t('fd.rate', { c: cabin })}{f.cls ? t('fd.class', { c: f.cls.toUpperCase() }) : ''}</span>
               <b>× {f.rate ?? 100}%</b>
-              {f.milesOverride != null && <><span className="muted">직접 수정한 적립 마일</span><b>적용</b></>}
+              {f.milesOverride != null && <><span className="muted">{t('fd.override')}</span><b>{t('fd.applied')}</b></>}
               <div className="eq">
-                <span className="muted">적립 마일{p ? ` · 탑승 횟수 +${p}P` : ''}</span>
-                <b>{fmtNum(e)}<small style={{ fontSize: 14, marginLeft: 3 }}>마일</small></b>
+                <span className="muted">{t('fd.earnMi')}{p ? t('fd.segPts', { p }) : ''}</span>
+                <b>{fmtNum(e)}<small style={{ fontSize: 14, marginLeft: 3 }}>{t('unit.mile')}</small></b>
               </div>
             </div>
           )}
@@ -595,7 +594,7 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
 
         {!contrib.excluded && contrib.rows.length > 0 && (
           <div className="card">
-            <div className="card-h"><span>등급 기여</span><span className="faint">{d < 0 ? '확정' : '예정'}</span></div>
+            <div className="card-h"><span>{t('fd.contrib')}</span><span className="faint">{d < 0 ? t('common.confirmed') : t('common.planned')}</span></div>
             <div className="contrib num">
               {contrib.rows.map((r) => (
                 <div className="row" key={r.label}>
@@ -608,42 +607,42 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
           </div>
         )}
         {contrib.excluded && f.credit !== 'NONE' && (
-          <div className="card"><p className="muted" style={{ margin: 0, fontSize: 14 }}>설정에 입력한 실적({fmtDot(baselineDate(profile))}까지)에 이미 들어 있는 항공편이라 중복 계산하지 않아요. 비용·단가 통계에는 그대로 들어가요.</p></div>
+          <div className="card"><p className="muted" style={{ margin: 0, fontSize: 14 }}>{t('fd.inBaseline', { d: fmtDot(baselineDate(profile)) })}</p></div>
         )}
 
         <div className="card">
-          <div className="card-h"><span>비용</span>{trip?.priceMode === 'total' && <span className="faint">묶음 총액을 {isAS ? '상태포인트' : '적립 마일'} 비율로 배분</span>}</div>
+          <div className="card-h"><span>{t('fd.cost')}</span>{trip?.priceMode === 'total' && <span className="faint">{t('fd.split', { u: isAS ? t('fd.splitSP') : t('fd.splitMi') })}</span>}</div>
           {cost == null ? (
-            <p className="muted" style={{ margin: 0, fontSize: 14 }}>운임을 넣으면 {U}당 단가를 계산해요. <button className="link" onClick={onEdit}>운임 입력</button></p>
+            <p className="muted" style={{ margin: 0, fontSize: 14 }}>{t('fd.priceHint', { u: U })} <button className="link" onClick={onEdit}>{t('fd.enterPrice')}</button></p>
           ) : (
             <div className="kv num">
-              {trip?.priceMode === 'total' && <div><span className="k">여정 총액 ({sibs.length}구간)</span><span className="v">{fmtWon(trip.price)}</span></div>}
-              <div><span className="k">이 구간 운임</span><span className="v">{fmtWon(cost)}</span></div>
-              <div><span className="k">{U}당 단가{isAS ? ' (상태포인트)' : ''}</span><span className="v" style={{ fontSize: 18 }}>{units > 0 ? fmtWon(cost / units) : '–'}</span></div>
+              {trip?.priceMode === 'total' && <div><span className="k">{t('fd.tripTotal', { n: sibs.length })}</span><span className="v">{fmtWon(trip.price)}</span></div>}
+              <div><span className="k">{t('fd.segPrice')}</span><span className="v">{fmtWon(cost)}</span></div>
+              <div><span className="k">{t('fd.perUnit', { u: U })}{isAS ? t('fd.perUnitSP') : ''}</span><span className="v" style={{ fontSize: 18 }}>{units > 0 ? fmtWon(cost / units) : '–'}</span></div>
             </div>
           )}
         </div>
 
         {sibs.length > 1 && (
           <div className="card">
-            <div className="card-h"><span>같은 여정</span><span className="faint">{sibs.length}구간</span></div>
+            <div className="card-h"><span>{t('fd.sameTrip')}</span><span className="faint">{t('fd.segsN', { n: sibs.length })}</span></div>
             {sibs.map((s) => (
               <button key={s.id} className={`sib ${s.id === f.id ? 'cur' : ''}`} onClick={() => onOpen(s.id)}>
                 <AirlineMark code={s.airline} size="sm" />
                 <span>{s.from} → {s.to}</span>
-                <span className="r num">{fmtDate(s.date, { weekday: false })} · {fmtNum(earnedMiles(s))}마일</span>
+                <span className="r num">{fmtDate(s.date, { weekday: false })} · {t('unit.miles', { n: fmtNum(earnedMiles(s)) })}</span>
               </button>
             ))}
           </div>
         )}
-        {f.note && <div className="card"><div className="card-h">메모</div><p style={{ margin: 0 }}>{f.note}</p></div>}
+        {f.note && <div className="card"><div className="card-h">{t('fd.memo')}</div><p style={{ margin: 0 }}>{f.note}</p></div>}
       </div>
       <div className="actions">
-        <button className="btn" onClick={onEdit}><Icon name="edit" size={17} />{sibs.length > 1 ? '여정 편집' : '편집'}</button>
+        <button className="btn" onClick={onEdit}><Icon name="edit" size={17} />{sibs.length > 1 ? t('fd.editTrip') : t('fd.edit')}</button>
         {confirm ? (
-          <button className="btn danger" onClick={() => onDelete(f.id)}>정말 삭제</button>
+          <button className="btn danger" onClick={() => onDelete(f.id)}>{t('fd.reallyDelete')}</button>
         ) : (
-          <button className="btn danger" onClick={() => setConfirm(true)}><Icon name="trash" size={17} />삭제</button>
+          <button className="btn danger" onClick={() => setConfirm(true)}><Icon name="trash" size={17} />{t('list.delete')}</button>
         )}
       </div>
     </div>
@@ -653,11 +652,11 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
 /* ───────── 등급 현황 ───────── */
 function MethodBlock({ o, i, done }) {
   const mi = o.parts.some((x) => x.unit === 'mi');
-  const unit = (u) => (u === 'pt' ? '포인트' : '마일');
-  const remTxt = o.done ? '달성했어요!' : [o.remMi > 0 ? `${fmtNum(o.remMi)} 마일` : null, o.remPt > 0 ? `${fmtNum(o.remPt)} 포인트` : null].filter(Boolean).join(' · ') + ' 남았어요!';
+  const unit = (u) => (u === 'pt' ? t('unit.point') : t('unit.mile'));
+  const remTxt = o.done ? t('goal.doneEx') : t('goal.remLeft', { x: [o.remMi > 0 ? t('goal.remMiSp', { n: fmtNum(o.remMi) }) : null, o.remPt > 0 ? t('goal.remPtSp', { n: fmtNum(o.remPt) }) : null].filter(Boolean).join(' · ') });
   return (
     <div className="method">
-      <span className="badge">방법 {i + 1}</span>
+      <span className="badge">{t('goal.method', { n: i + 1 })}</span>
       <div className="lbl">{o.label}</div>
       {o.note && <div className="note">{o.note}</div>}
       {o.parts.map((p, k) => (
@@ -674,8 +673,8 @@ function MethodBlock({ o, i, done }) {
       </div>
       {!o.done && (
         <div className="help num plan-line" style={{ marginTop: 4 }}>
-          <span>지금 <b>{pct1(o.conf)}</b></span>
-          {o.all > o.conf + 1e-9 ? <span>예정 포함 <b className="pl">{pct1(o.all)}</b> · {remPlanText(o, mi)}</span> : <span className="faint">예정 항공편 없음</span>}
+          <span>{t('goal.now')}<b>{pct1(o.conf)}</b></span>
+          {o.all > o.conf + 1e-9 ? <span>{t('goal.withPlan')}<b className="pl">{pct1(o.all)}</b> · {remPlanText(o, mi)}</span> : <span className="faint">{t('goal.noPlan')}</span>}
         </div>
       )}
     </div>
@@ -683,20 +682,20 @@ function MethodBlock({ o, i, done }) {
 }
 
 function GoalCard({ g }) {
-  const status = g.done ? <span className="badge good"><Icon name="check" size={13} stroke={3} />달성</span> : g.doneWithPlan ? <span className="badge">예정대로면 달성</span> : <span className="badge gray">{Math.floor(g.options[g.best].conf * 100)}%</span>;
+  const status = g.done ? <span className="badge good"><Icon name="check" size={13} stroke={3} />{t('goal.done')}</span> : g.doneWithPlan ? <span className="badge">{t('goal.doneWithPlan')}</span> : <span className="badge gray">{Math.floor(g.options[g.best].conf * 100)}%</span>;
   const [open, setOpen] = useState(false);
   const shown = open ? g.options : [g.options[g.best]];
   return (
     <div className="card gcard">
       <div className="top">
-        <div><h4>{g.title}</h4><div className="sc">{g.scope}{g.deadline ? ` · ${fmtDot(g.deadline)}까지` : ''}</div></div>
+        <div><h4>{g.title}</h4><div className="sc">{g.scope}{g.deadline ? t('goal.until', { d: fmtDot(g.deadline) }) : ''}</div></div>
         {status}
       </div>
       {shown.map((o) => (
         <div key={o.label} style={{ marginTop: 12 }}>
           <div className="pl num" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6, gap: 8 }}>
             <span className="muted">{o.label}</span>
-            <b>{o.done ? '완료' : [o.remMi > 0 ? `${fmtNum(o.remMi)}마일` : null, o.remPt > 0 ? `${fmtNum(o.remPt)}P` : null].filter(Boolean).join(' · ') + ' 남음'}</b>
+            <b>{o.done ? t('goal.complete') : t('rem.left', { x: [o.remMi > 0 ? t('rem.mi', { n: fmtNum(o.remMi) }) : null, o.remPt > 0 ? t('goal.ptShort', { n: fmtNum(o.remPt) }) : null].filter(Boolean).join(' · ') })}</b>
           </div>
           {o.parts.map((p, k) => (
             <div key={k} style={{ marginTop: k ? 8 : 0 }}>
@@ -706,14 +705,14 @@ function GoalCard({ g }) {
           ))}
           {!o.done && (
             <div className="help num plan-line" style={{ marginTop: 6 }}>
-              <span>지금 <b>{pct1(o.conf)}</b></span>
-              {o.all > o.conf + 1e-9 ? <span>예정 포함 <b className="pl">{pct1(o.all)}</b> · {remPlanText(o, o.parts.some((x) => x.unit === 'mi'))}</span> : <span className="faint">예정 항공편 없음</span>}
+              <span>{t('goal.now')}<b>{pct1(o.conf)}</b></span>
+              {o.all > o.conf + 1e-9 ? <span>{t('goal.withPlan')}<b className="pl">{pct1(o.all)}</b> · {remPlanText(o, o.parts.some((x) => x.unit === 'mi'))}</span> : <span className="faint">{t('goal.noPlan')}</span>}
             </div>
           )}
         </div>
       ))}
-      {g.options.length > 1 && <button className="link" style={{ fontSize: 13, marginTop: 10 }} onClick={() => setOpen((v) => !v)}>{open ? '접기' : `다른 방법 ${g.options.length - 1}가지 보기`}</button>}
-      {g.editable && <p className="help" style={{ margin: '8px 0 0' }}>셀렉트 유지 기준은 공지 확인 후 설정 › 등급 기준에서 바꿀 수 있어요.</p>}
+      {g.options.length > 1 && <button className="link" style={{ fontSize: 13, marginTop: 10 }} onClick={() => setOpen((v) => !v)}>{open ? t('list.collapse') : t('goal.moreOpts', { n: g.options.length - 1 })}</button>}
+      {g.editable && <p className="help" style={{ margin: '8px 0 0' }}>{t('goal.selectEditable')}</p>}
     </div>
   );
 }
@@ -730,7 +729,8 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
   const monthsLeft = deadline ? Math.max(1, daysBetween(today, deadline) / 30.44) : null;
   const tierIdx = TIERS.findIndex((x) => x.id === tier.id);
   const R = goals.rules;
-  const caps = ['가입', `${fmtNum(R.mcQualify.total / 1e4)}만 · ${R.mcQualify.points}P`, `2년 ${fmtNum(R.select.miles / 1e4)}만 · ${R.select.points}P`, `평생 ${fmtNum(R.premium.miles / 1e4)}만`, `평생 ${fmtNum(R.million.miles / 1e4)}만`];
+  const man = (n) => t('tier.capMan', { n: fmtNum(n / 1e4) });
+  const caps = [t('tier.capJoin'), `${man(R.mcQualify.total)} · ${R.mcQualify.points}P`, t('tier.cap2y', { x: `${man(R.select.miles)} · ${R.select.points}P` }), t('tier.capLife', { x: man(R.premium.miles) }), t('tier.capLife', { x: man(R.million.miles) })];
   return (
     <>
       {head}
@@ -740,8 +740,8 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
           <div className="ko">{tier.name}</div>
         </div>
         <div className="foot num">
-          <span>{profile?.name || user?.name || '회원'}</span>
-          <span>{profile?.periodEnd && (tier.id === 'MC' || tier.id === 'MCS') ? `${fmtDot(profile.periodEnd)}까지${dleft != null && dleft >= 0 ? ` · D-${dleft}` : ''}` : tier.id === 'MCP' || tier.id === 'MM' ? '평생 등급' : ''}</span>
+          <span>{profile?.name || user?.name || t('tier.member')}</span>
+          <span>{profile?.periodEnd && (tier.id === 'MC' || tier.id === 'MCS') ? `${t('tier.until', { d: fmtDot(profile.periodEnd) })}${dleft != null && dleft >= 0 ? ` · D-${dleft}` : ''}` : tier.id === 'MCP' || tier.id === 'MM' ? t('tier.lifetime') : ''}</span>
         </div>
       </div>
 
@@ -751,38 +751,38 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
         if (later) {
           return (
             <div className="notice info" style={{ margin: '12px 16px 0' }}>
-              {TIER[tr].name} 실적은 등급 시작일 <b>{fmtDot(profile.periodStart)}</b>부터 쌓여요 (D-{daysBetween(today, profile.periodStart)}). 그 전에 탄 마일은 모닝캄 프리미엄·밀리언 마일러 평생 누적에만 들어가요.
+              <span dangerouslySetInnerHTML={{ __html: t('tier.startLater', { tier: TIER[tr].name, d: fmtDot(profile.periodStart), n: daysBetween(today, profile.periodStart) }) }} />
             </div>
           );
         }
         const keys = tr === 'MC' || tr === 'MCS' ? ['perKE', 'perST', 'perOT', 'perPts'] : BASE_KEYS[tr] || [];
         if (!keys.length || keys.some((k) => +profile?.base?.[k] > 0)) return null;
-        const since = tr === 'MC' || tr === 'MCS' ? `등급 시작일${profile?.periodStart ? `(${fmtDot(profile.periodStart)})` : ''} 이후` : tr === 'SKYPASS' ? '스카이패스 가입 후' : '지금까지';
+        const since = tr === 'MC' || tr === 'MCS' ? t('tier.sinceStart', { d: profile?.periodStart ? `(${fmtDot(profile.periodStart)})` : '' }) : tr === 'SKYPASS' ? t('tier.sinceJoin') : t('tier.sinceAll');
         return (
           <div className="notice" style={{ margin: '12px 16px 0' }}>
-            실적 숫자를 0으로 두었어요. 앱에 추가한 항공편만 계산되니, {since} 탄 항공편을 <b>처음부터 빠짐없이</b> 추가해야 진행률이 정확해요.{' '}
-            <button className="link" onClick={onSettings}>실적 입력</button>
+            <span dangerouslySetInnerHTML={{ __html: t('tier.zeroBase', { since }) }} />{' '}
+            <button className="link" onClick={onSettings}>{t('tier.enterBase')}</button>
           </div>
         );
       })()}
       {h ? (
         <div className="goal">
-          <h3>{TIER[h.target].name}까지</h3>
+          <h3>{t('tier.to', { tier: TIER[h.target].name })}</h3>
           <div className="scope">{h.scope}{deadline ? ` · ${fmtDot(profile.periodStart)} ~ ${fmtDot(deadline)}` : ''}</div>
           <div className="ringwrap">
             <Ring conf={best.conf} all={best.all}>
               <b className="num">{Math.floor(best.conf * 1000) / 10}%</b>
-              <small>예정 포함 {Math.floor(best.all * 1000) / 10}%</small>
+              <small>{t('tier.withPlanPct', { p: Math.floor(best.all * 1000) / 10 })}</small>
             </Ring>
             <div className="kv num">
               {mileOpt && (
                 <>
-                  <div><span className="k">확정</span><span className="v">{fmtNum(mileOpt.parts[0].conf)}</span></div>
-                  <div><span className="k">예정</span><span className="v" style={{ color: 'var(--sky-ink)' }}>+{fmtNum(mileOpt.parts[0].plan)}</span></div>
-                  <div><span className="k">목표</span><span className="v">{fmtNum(mileOpt.parts[0].target)}</span></div>
+                  <div><span className="k">{t('common.confirmed')}</span><span className="v">{fmtNum(mileOpt.parts[0].conf)}</span></div>
+                  <div><span className="k">{t('common.planned')}</span><span className="v" style={{ color: 'var(--sky-ink)' }}>+{fmtNum(mileOpt.parts[0].plan)}</span></div>
+                  <div><span className="k">{t('tier.target')}</span><span className="v">{fmtNum(mileOpt.parts[0].target)}</span></div>
                 </>
               )}
-              <div className="legend" style={{ marginTop: 4 }}><span>확정</span><span className="p">예정</span></div>
+              <div className="legend" style={{ marginTop: 4 }}><span>{t('common.confirmed')}</span><span className="p">{t('common.planned')}</span></div>
             </div>
           </div>
           <div style={{ marginTop: 8 }}>
@@ -790,24 +790,24 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
           </div>
         </div>
       ) : (
-        <div className="goal"><h3>최고 등급이에요</h3><div className="scope">밀리언 마일러는 평생 유지돼요.</div></div>
+        <div className="goal"><h3>{t('tier.topTitle')}</h3><div className="scope">{t('tier.topScope')}</div></div>
       )}
 
       {h && mileOpt && !h.done && (
         <div className="tiles num">
-          <div className="tile"><div className="k">예정까지 타면</div><div className="v">{mileOpt.doneWithPlan ? '달성' : `${fmtNum(mileOpt.remMiPlan)}마일`}</div><div className="s">{mileOpt.doneWithPlan ? '예정 항공편으로 충분해요' : '더 필요해요'}</div></div>
-          <div className="tile"><div className="k">인천–LA 왕복 환산</div><div className="v">{mileOpt.remMiPlan > 0 ? `약 ${(mileOpt.remMiPlan / (5973 * 2)).toFixed(1)}회` : '–'}</div><div className="s">적립률 100% 기준</div></div>
-          {monthsLeft != null && <div className="tile"><div className="k">남은 기간 D-{daysBetween(today, deadline)}</div><div className="v">월 {fmtNum(mileOpt.remMiPlan / monthsLeft)}마일</div><div className="s">이 속도로 적립하면 달성</div></div>}
-          <div className="tile"><div className="k">현재 단가로 남은 비용</div><div className="v">{stats.perMile && mileOpt.remMiPlan > 0 ? `약 ${fmtWonShort(stats.perMile * mileOpt.remMiPlan)}` : '–'}</div><div className="s">{stats.perMile ? `평균 ${fmtWon(stats.perMile)}/마일` : '운임을 넣으면 계산돼요'}</div></div>
+          <div className="tile"><div className="k">{t('tier.ifPlan')}</div><div className="v">{mileOpt.doneWithPlan ? t('goal.done') : t('rem.mi', { n: fmtNum(mileOpt.remMiPlan) })}</div><div className="s">{mileOpt.doneWithPlan ? t('tier.planEnough') : t('tier.needMore')}</div></div>
+          <div className="tile"><div className="k">{t('tier.icnLax')}</div><div className="v">{mileOpt.remMiPlan > 0 ? t('tier.timesApprox', { n: (mileOpt.remMiPlan / (5973 * 2)).toFixed(1) }) : '–'}</div><div className="s">{t('tier.rate100')}</div></div>
+          {monthsLeft != null && <div className="tile"><div className="k">{t('tier.daysLeft', { n: daysBetween(today, deadline) })}</div><div className="v">{t('tier.perMonth', { n: fmtNum(mileOpt.remMiPlan / monthsLeft) })}</div><div className="s">{t('tier.atPace')}</div></div>}
+          <div className="tile"><div className="k">{t('tier.costLeft')}</div><div className="v">{stats.perMile && mileOpt.remMiPlan > 0 ? t('tier.approx', { x: fmtWonShort(stats.perMile * mileOpt.remMiPlan) }) : '–'}</div><div className="s">{stats.perMile ? t('tier.avgPerMile', { x: fmtWon(stats.perMile) }) : t('tier.priceToCalc')}</div></div>
         </div>
       )}
 
-      {others.length > 0 && <div className="section-h"><span>다른 목표</span></div>}
+      {others.length > 0 && <div className="section-h"><span>{t('tier.otherGoals')}</span></div>}
       {others.map((g) => <GoalCard key={g.id} g={g} />)}
 
       {friendsBox && <FriendsSection ctx={ctx} box={friendsBox} />}
 
-      <div className="section-h"><span>등급 사다리</span></div>
+      <div className="section-h"><span>{t('tier.ladder')}</span></div>
       <div className="ladder">
         {TIERS.map((x, i) => (
           <div key={x.id} className={`rung ${i === tierIdx ? 'on' : i < tierIdx ? 'got' : ''}`} style={{ background: x.bg, color: x.ink }}>{x.name}</div>
@@ -816,10 +816,10 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
       <div className="ladder-cap num">{caps.map((c) => <span key={c}>{c}</span>)}</div>
 
       <p className="basis">
-        {profile?.tier === 'MC' || profile?.tier === 'MCS' ? '등급 시작일 이후 실적은 설정에 입력한 숫자와 여기 추가한 항공편을 더해 계산해요. ' : '설정에 입력한 실적과 여기 추가한 항공편을 더해 계산해요. '}
-        {baselineDate(profile) ? `입력한 숫자는 ${fmtDot(baselineDate(profile))}까지의 실적으로 보고, 그 전 날짜의 항공편은 중복 계산하지 않아요. ` : ''}
-        탑승일이 지난 항공편은 확정, 남은 항공편은 예정으로 봐요. 실제 적립·등급은 대한항공 기준이 우선이에요.{' '}
-        <button className="link" onClick={onSettings}>실적 수정</button>
+        {profile?.tier === 'MC' || profile?.tier === 'MCS' ? t('tier.basisMC') : t('tier.basis')}
+        {baselineDate(profile) ? t('tier.basisDate', { d: fmtDot(baselineDate(profile)) }) : ''}
+        {t('tier.basisEnd')}{' '}
+        <button className="link" onClick={onSettings}>{t('tier.editBase')}</button>
       </p>
     </>
   );
@@ -835,7 +835,7 @@ export function CostView({ ctx, goals, stats: keStats, asStats, avatar, onOpen, 
   const isAS = mode === 'AS';
   const isAC = mode === 'ALL';
   const stats = isAS ? asStats : keStats;
-  const U = isAS ? '포인트' : '마일';
+  const U = isAS ? t('unit.point') : t('unit.mile');
   const per = (v) => `${fmtWon(v)}/${U}`;
   const h = isAS ? null : goals.headline;
   // 알래스카는 달력 연도 기준: 내년 항공편이 잡혀 있으면 내년 기준으로 남은 양 계산
@@ -846,7 +846,7 @@ export function CostView({ ctx, goals, stats: keStats, asStats, avatar, onOpen, 
   const left = isAS ? (() => {
     // 예정 항공편까지 다 탄 뒤의 다음 목표 (지금 등급에 못 미치면 유지, 넘으면 그 위 등급)
     const nt = asS.all < asS.held.sp ? asS.held : nextTier(asS.all);
-    return nt ? { name: `${asYr}년 ${nt.sp <= asS.held.sp ? `${nt.name} 유지` : nt.name}`, rem: nt.sp - asS.all } : null;
+    return nt ? { name: t('cost.asNext', { y: asYr, name: nt.sp <= asS.held.sp ? t('cost.retain', { name: nt.name }) : nt.name }), rem: nt.sp - asS.all } : null;
   })() : (() => {
     const o = h ? h.options.find((x) => x.parts.every((p) => p.unit === 'mi')) : null;
     return o && !h.done ? { name: TIER[h.target].name, rem: o.remMiPlan } : null;
@@ -890,11 +890,11 @@ export function CostView({ ctx, goals, stats: keStats, asStats, avatar, onOpen, 
     <button className="trow num" onClick={() => onOpen(g.flights[0].id)}>
       <div>
         <div className="rt">{tripTitle(g)}</div>
-        <div className="dt">{fmtDate(g.flights[0].date, { weekday: false })}{g.flights.length > 1 ? ` · ${g.flights.length}구간` : ''} · {g.flights[0].date < today ? '탑승 완료' : '예정'}</div>
+        <div className="dt">{fmtDate(g.flights[0].date, { weekday: false })}{g.flights.length > 1 ? ` · ${t('fd.segsN', { n: g.flights.length })}` : ''} · {g.flights[0].date < today ? t('cost.flown') : t('common.planned')}</div>
       </div>
       <div>
         <div className={`pm ${g.perMile === bestPM && priced.length > 1 ? 'best' : ''}`}>{fmtWon(g.perMile)}</div>
-        <div className="sub">{fmtWonShort(g.cost)} · {fmtNum(g.miles)}{isAS ? ' SP' : '마일'}</div>
+        <div className="sub">{fmtWonShort(g.cost)} · {fmtNum(g.miles)}{isAS ? ' SP' : t('cost.miUnit')}</div>
       </div>
       <Bar conf={g.perMile / maxPM} thin />
     </button>
@@ -902,7 +902,7 @@ export function CostView({ ctx, goals, stats: keStats, asStats, avatar, onOpen, 
   if (isAC) {
     return (
       <>
-        <Head title="박당 단가" right={avatar} />
+        <Head title={t('cost.titleNight')} right={avatar} />
         {modes.length > 1 && <ProgSwitch list={modes.map((p) => ({ program: p }))} value={mode} onChange={setMode} />}
         <AccorCost ctx={ctx} onOpenStay={onOpenStay} />
       </>
@@ -910,67 +910,67 @@ export function CostView({ ctx, goals, stats: keStats, asStats, avatar, onOpen, 
   }
   return (
     <>
-      <Head title={isAS ? '포인트당 단가' : '마일당 단가'} right={avatar} />
+      <Head title={isAS ? t('cost.titlePt') : t('cost.titleMi')} right={avatar} />
       {modes.length > 1 && <ProgSwitch list={modes.map((p) => ({ program: p }))} value={mode} onChange={setMode} />}
       <div className="hero-num num">
-        <div className="faint" style={{ fontSize: 13, fontWeight: 700 }}>{isAS ? '알래스카 평균 포인트당 단가' : '평균 마일당 단가'}</div>
+        <div className="faint" style={{ fontSize: 13, fontWeight: 700 }}>{isAS ? t('cost.avgPt') : t('cost.avgMi')}</div>
         <div className="v">{stats.perMile ? fmtWon(stats.perMile) : '–'}<small>/{U}</small></div>
-        <div className="s">{stats.counted ? `운임 입력한 ${stats.counted}구간 · 총 ${fmtWon(stats.cost)} · ${fmtNum(stats.miles)}${isAS ? ' SP' : '마일'}` : `항공편에 운임을 넣으면 ${U}당 단가를 계산해요.`}</div>
-        {isAS && <div className="s">상태포인트(SP) 1점을 얻는 데 든 비용이에요. 적립 방식(거리·달러·구간)에 따라 달라져요.</div>}
+        <div className="s">{stats.counted ? t('cost.summary', { n: stats.counted, cost: fmtWon(stats.cost), units: `${fmtNum(stats.miles)}${isAS ? ' SP' : t('cost.miUnit')}` }) : t('cost.none', { u: U })}</div>
+        {isAS && <div className="s">{t('cost.spNote')}</div>}
       </div>
       {left && stats.perMile && left.rem > 0 && (
         <div className="pad" style={{ marginTop: 10 }}>
           <div className="card" style={{ background: 'var(--sky-soft)', border: 0 }}>
-            <div className="card-h" style={{ color: 'var(--sky-ink)' }}>{left.name}까지 예상 비용</div>
-            <div className="num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em' }}>약 {fmtWonShort(stats.perMile * left.rem)}</div>
-            <div className="help num">예정 항공편 이후 남은 {fmtNum(left.rem)}{isAS ? ' SP' : '마일'} × 평균 {per(stats.perMile)}</div>
+            <div className="card-h" style={{ color: 'var(--sky-ink)' }}>{t('cost.toGoal', { name: left.name })}</div>
+            <div className="num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em' }}>{t('tier.approx', { x: fmtWonShort(stats.perMile * left.rem) })}</div>
+            <div className="help num">{t('cost.formula', { n: `${fmtNum(left.rem)}${isAS ? ' SP' : t('cost.miUnit')}`, per: per(stats.perMile) })}</div>
           </div>
         </div>
       )}
       {months.length > 0 && (
         <div className="pad" style={{ marginTop: 10 }}>
           <div className="card">
-            <div className="card-h"><span>월별 적립 {isAS ? '상태포인트' : '마일'} <span className="faint" style={{ fontWeight: 600 }}>· 앞뒤 6개월</span></span><span className="legend"><span>확정</span><span className="p">예정</span></span></div>
-            <div className="months" role="img" aria-label={`월별 적립 ${U} 막대`}>
+            <div className="card-h"><span>{t('cost.monthly', { u: isAS ? t('cost.monthlySP') : t('cost.monthlyMi') })}<span className="faint" style={{ fontWeight: 600 }}>{t('cost.pm6')}</span></span><span className="legend"><span>{t('common.confirmed')}</span><span className="p">{t('common.planned')}</span></span></div>
+            <div className="months" role="img" aria-label={t('cost.monthsAria', { u: U })}>
               {months.map((x) => (
-                <div className={`m ${x.now ? 'now' : ''}`} key={x.k} title={`${x.k} · 확정 ${fmtNum(x.c)} · 예정 ${fmtNum(x.p)}`}>
+                <div className={`m ${x.now ? 'now' : ''}`} key={x.k} title={t('cost.monthTip', { k: x.k, c: fmtNum(x.c), p: fmtNum(x.p) })}>
                   {x.p > 0 && <i className="p" style={{ height: `${(x.p / mmax) * 100}%` }} />}
                   {x.c > 0 && <i className="c" style={{ height: `${(x.c / mmax) * 100}%`, borderRadius: x.p > 0 ? 0 : '4px 4px 0 0' }} />}
                 </div>
               ))}
             </div>
-            <div className="months-x num">{months.map((x, i) => <span key={x.k} className={x.now ? 'now' : ''}>{x.now ? '이번 달' : i % 2 ? '' : x.mo === 1 || i === 0 ? `${String(x.y).slice(2)}.${x.mo}월` : `${x.mo}월`}</span>)}</div>
+            <div className="months-x num">{months.map((x, i) => <span key={x.k} className={x.now ? 'now' : ''}>{x.now ? t('cost.thisMonth') : i % 2 ? '' : x.mo === 1 || i === 0 ? t('cost.monthYY', { y: String(x.y).slice(2), m: x.mo }) : t('cost.month', { m: x.mo })}</span>)}</div>
           </div>
         </div>
       )}
-      <div className="section-h"><span>여정별 단가</span><span className="faint">낮을수록 효율적</span></div>
-      {priced.length === 0 && <p className="muted" style={{ margin: '4px 20px' }}>운임이 입력된 여정이 아직 없어요.</p>}
+      <div className="section-h"><span>{t('cost.byTrip')}</span><span className="faint">{t('cost.lowerBetter')}</span></div>
+      {priced.length === 0 && <p className="muted" style={{ margin: '4px 20px' }}>{t('cost.noPriced')}</p>}
       {split ? (
         <>
-          <div className="sub-h good">베스트 5</div>
+          <div className="sub-h good">{t('cost.best5')}</div>
           {bestList.map((g) => <TripRow key={g.id} g={g} />)}
-          <div className="sub-h bad">워스트 5</div>
+          <div className="sub-h bad">{t('cost.worst5')}</div>
           {worstList.map((g) => <TripRow key={g.id} g={g} />)}
-          <button className="more-btn" onClick={() => setAllTrips(true)}>전체 {priced.length}개 여정 보기 <Icon name="chev" size={14} /></button>
+          <button className="more-btn" onClick={() => setAllTrips(true)}>{t('cost.allTrips', { n: priced.length })} <Icon name="chev" size={14} /></button>
         </>
       ) : (
         <>
           {priced.map((g) => <TripRow key={g.id} g={g} />)}
-          {priced.length > 10 && <button className="more-btn" onClick={() => setAllTrips(false)}>베스트·워스트 5만 보기</button>}
+          {priced.length > 10 && <button className="more-btn" onClick={() => setAllTrips(false)}>{t('cost.bestWorst')}</button>}
         </>
       )}
       {unpriced.length > 0 && (
         <>
-          <div className="section-h"><span>운임 미입력</span><span className="faint">{unpriced.length}개 여정</span></div>
+          <div className="section-h"><span>{t('cost.unpriced')}</span><span className="faint">{t('cost.tripsN', { n: unpriced.length })}</span></div>
           {unpriced.map((g) => (
             <button className="trow num" key={g.id} onClick={() => onOpen(g.flights[0].id)}>
-              <div><div className="rt">{tripTitle(g)}</div><div className="dt">{fmtDate(g.flights[0].date, { weekday: false })} · {fmtNum(g.miles)}{isAS ? ' SP' : '마일'}</div></div>
-              <div className="sub" style={{ alignSelf: 'center' }}>입력하기 <Icon name="chev" size={14} /></div>
+              <div><div className="rt">{tripTitle(g)}</div><div className="dt">{fmtDate(g.flights[0].date, { weekday: false })} · {fmtNum(g.miles)}{isAS ? ' SP' : t('cost.miUnit')}</div></div>
+              <div className="sub" style={{ alignSelf: 'center' }}>{t('cost.enter')} <Icon name="chev" size={14} /></div>
             </button>
           ))}
         </>
       )}
-      {profile?.sample && <p className="basis">예시 데이터예요. 설정에서 지우고 내 항공편으로 시작할 수 있어요.</p>}
+      {profile?.sample && <p className="basis">{t('cost.sample')}</p>}
     </>
   );
 }

@@ -65,7 +65,7 @@ const GoogleG = () => (
   </svg>
 );
 
-export default function App() {
+export default function App({ lang }) {
   const [ad, setAd] = useState(null);
   const [phase, setPhase] = useState('boot');
   const [bootErr, setBootErr] = useState('');
@@ -162,7 +162,7 @@ export default function App() {
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [phase]);
-  const goals = useMemo(() => computeGoals(profile || emptyProfile(), flights, today), [profile, flights, today]);
+  const goals = useMemo(() => computeGoals(profile || emptyProfile(), flights, today), [profile, flights, today, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const asProg0 = progEntry(profile, 'AS');
   const stats = useMemo(() => costStats(flights, trips, { asProg: asProg0 }), [flights, trips, asProg0]);
   const asStats = useMemo(() => costStats(flights, trips, { mode: 'AS', asProg: asProg0 }), [flights, trips, asProg0]);

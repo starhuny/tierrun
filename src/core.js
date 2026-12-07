@@ -31,6 +31,8 @@ export const fmtNum = (n) => (n == null || Number.isNaN(n) ? '–' : Math.round(
 export const fmtWon = (n) => (n == null || Number.isNaN(n) ? '–' : '₩' + Math.round(n).toLocaleString('ko-KR'));
 export function fmtWonShort(n) {
   if (n == null || Number.isNaN(n)) return '–';
+  if (getLang() === 'ja') return n >= 1e8 ? `${(n / 1e8).toFixed(1).replace(/\.0$/, '')}億ウォン` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString('ja-JP')}万ウォン` : `${Math.round(n).toLocaleString('ja-JP')}ウォン`;
+  if (getLang() !== 'ko') return new Intl.NumberFormat(locale(), { style: 'currency', currency: 'KRW', notation: 'compact', maximumFractionDigits: 1 }).format(n);
   if (n >= 1e8) return `${(n / 1e8).toFixed(n >= 1e9 ? 0 : 1).replace(/\.0$/, '')}억원`;
   if (n >= 1e4) return `${Math.round(n / 1e4).toLocaleString('ko-KR')}만원`;
   return `${Math.round(n).toLocaleString('ko-KR')}원`;
@@ -59,7 +61,9 @@ export function baseMilesFor(airline, from, to) {
   const gc = gcMiles(from, to);
   return { miles: gc, source: gc != null ? 'gc' : null };
 }
-export const SOURCE_LABEL = { ke: '대한항공 공식 구간 마일', gc: '대권거리 추정', ai: 'AI 추정', manual: '직접 입력' };
+export const SOURCE_LABEL = {};
+for (const k of ['ke', 'gc', 'ai', 'manual']) Object.defineProperty(SOURCE_LABEL, k, { get: () => t(`src.${k}`), enumerable: true });
+export const sourceLabel = (k) => SOURCE_LABEL[k] || t('src.manual');
 
 export function keClassRate(cls, from, to) {
   if (!cls) return null;
@@ -259,58 +263,58 @@ export function computeGoals(profile, flights, today) {
 
   if (tier === 'SKYPASS') {
     goals.push(goal({
-      id: 'mcQualify', kind: 'qualify', target: 'MC', title: '모닝캄 승급', scope: '가입 후 누적 · 기간 제한 없음',
+      id: 'mcQualify', kind: 'qualify', target: 'MC', title: t('g.mcQualify'), scope: t('g.mcQualify.scope'),
       options: [
-        { label: `대한항공 + 제휴 항공사 ${fmtNum(R.mcQualify.total)}마일`, note: `이 중 ${fmtNum(R.mcQualify.keMin)}마일 이상은 대한항공 편 탑승이어야 해요 (아시아나 포함, 스카이팀 제외)`, parts: [
-          part('전체 (대한항공 + 스카이팀·제휴)', L.ke + L.st + L.ot, Lp.ke + Lp.st + Lp.ot, R.mcQualify.total),
-          part('대한항공 편 탑승만', L.ke, Lp.ke, R.mcQualify.keMin),
+        { label: t('g.keAndPartners', { n: fmtNum(R.mcQualify.total) }), note: t('g.keMinNote', { n: fmtNum(R.mcQualify.keMin) }), parts: [
+          part(t('g.partAll'), L.ke + L.st + L.ot, Lp.ke + Lp.st + Lp.ot, R.mcQualify.total),
+          part(t('g.partKE'), L.ke, Lp.ke, R.mcQualify.keMin),
         ] },
-        { label: `대한항공 탑승 횟수 ${fmtNum(R.mcQualify.points)}포인트`, note: '국내선 1P · 국제선 2P', parts: [part('탑승 횟수 포인트', L.pts, Lp.pts, R.mcQualify.points, 'pt')] },
+        { label: t('g.kePts', { n: fmtNum(R.mcQualify.points) }), note: t('g.ptsNote'), parts: [part(t('g.partPts'), L.pts, Lp.pts, R.mcQualify.points, 'pt')] },
       ],
     }));
   }
   if (tier === 'MC') {
     goals.push(goal({
-      id: 'select', kind: 'qualify', target: 'MCS', title: '모닝캄 셀렉트 승급', scope: '심사 기간 내', deadline,
+      id: 'select', kind: 'qualify', target: 'MCS', title: t('g.select'), scope: t('g.select.scope'), deadline,
       options: [
-        { label: `대한항공 + 스카이팀 ${fmtNum(R.select.miles)}마일`, parts: [part('대한항공 + 스카이팀', P.ke + P.st, Pp.ke + Pp.st, R.select.miles)] },
-        { label: `대한항공 탑승 횟수 ${fmtNum(R.select.points)}포인트`, note: '국내선 1P · 국제선 2P', parts: [part('탑승 횟수 포인트', P.pts, Pp.pts, R.select.points, 'pt')] },
+        { label: t('g.keSt', { n: fmtNum(R.select.miles) }), parts: [part(t('g.partKeSt'), P.ke + P.st, Pp.ke + Pp.st, R.select.miles)] },
+        { label: t('g.kePts', { n: fmtNum(R.select.points) }), note: t('g.ptsNote'), parts: [part(t('g.partPts'), P.pts, Pp.pts, R.select.points, 'pt')] },
       ],
     }));
     goals.push(goal({
-      id: 'mcRetain', kind: 'retain', target: 'MC', title: '모닝캄 유지', scope: '자격 유효기간 2년 내', deadline,
+      id: 'mcRetain', kind: 'retain', target: 'MC', title: t('g.mcRetain'), scope: t('g.mcRetain.scope'), deadline,
       options: [
-        { label: `${fmtNum(R.mcRetain.total)}마일 적립`, note: `이 중 ${fmtNum(R.mcRetain.keMin)}마일 이상은 대한항공 편 탑승이어야 해요 (아시아나 포함, 스카이팀 제외)`, parts: [
-          part('전체 (대한항공 + 스카이팀·제휴)', P.ke + P.st + P.ot, Pp.ke + Pp.st + Pp.ot, R.mcRetain.total),
-          part('대한항공 편 탑승만', P.ke, Pp.ke, R.mcRetain.keMin),
+        { label: t('g.earnN', { n: fmtNum(R.mcRetain.total) }), note: t('g.keMinNote', { n: fmtNum(R.mcRetain.keMin) }), parts: [
+          part(t('g.partAll'), P.ke + P.st + P.ot, Pp.ke + Pp.st + Pp.ot, R.mcRetain.total),
+          part(t('g.partKE'), P.ke, Pp.ke, R.mcRetain.keMin),
         ] },
-        { label: `${fmtNum(R.mcRetain.total2)}마일 + 탑승 횟수 ${R.mcRetain.points2}포인트`, note: '포인트를 채우면 잔여 마일은 제휴사로', parts: [
-          part('전체 (대한항공 + 스카이팀·제휴)', P.ke + P.st + P.ot, Pp.ke + Pp.st + Pp.ot, R.mcRetain.total2),
-          part('탑승 횟수 포인트', P.pts, Pp.pts, R.mcRetain.points2, 'pt'),
+        { label: t('g.miPlusPts', { n: fmtNum(R.mcRetain.total2), p: R.mcRetain.points2 }), note: t('g.ptsFillNote'), parts: [
+          part(t('g.partAll'), P.ke + P.st + P.ot, Pp.ke + Pp.st + Pp.ot, R.mcRetain.total2),
+          part(t('g.partPts'), P.pts, Pp.pts, R.mcRetain.points2, 'pt'),
         ] },
-        { label: `탑승 횟수 ${R.mcRetain.points3}포인트`, parts: [part('탑승 횟수 포인트', P.pts, Pp.pts, R.mcRetain.points3, 'pt')] },
+        { label: t('g.ptsOnly', { n: R.mcRetain.points3 }), parts: [part(t('g.partPts'), P.pts, Pp.pts, R.mcRetain.points3, 'pt')] },
       ],
     }));
   }
   if (tier === 'MCS') {
     goals.push(goal({
-      id: 'selectRetain', kind: 'retain', target: 'MCS', title: '모닝캄 셀렉트 유지', scope: '자격 유효기간 내', deadline, editable: true,
+      id: 'selectRetain', kind: 'retain', target: 'MCS', title: t('g.selectRetain'), scope: t('g.selectRetain.scope'), deadline, editable: true,
       options: [
-        { label: `대한항공 + 스카이팀 ${fmtNum(R.selectRetain.miles)}마일`, parts: [part('대한항공 + 스카이팀', P.ke + P.st, Pp.ke + Pp.st, R.selectRetain.miles)] },
-        { label: `탑승 횟수 ${fmtNum(R.selectRetain.points)}포인트`, parts: [part('탑승 횟수 포인트', P.pts, Pp.pts, R.selectRetain.points, 'pt')] },
+        { label: t('g.keSt', { n: fmtNum(R.selectRetain.miles) }), parts: [part(t('g.partKeSt'), P.ke + P.st, Pp.ke + Pp.st, R.selectRetain.miles)] },
+        { label: t('g.ptsOnly', { n: fmtNum(R.selectRetain.points) }), parts: [part(t('g.partPts'), P.pts, Pp.pts, R.selectRetain.points, 'pt')] },
       ],
     }));
   }
   if (tier !== 'MCP' && tier !== 'MM') {
     goals.push(goal({
-      id: 'premium', kind: 'lifetime', target: 'MCP', title: '모닝캄 프리미엄', scope: '평생 누적',
-      options: [{ label: `대한항공 + 스카이팀 평생 ${fmtNum(R.premium.miles)}마일`, note: L.oz ? `아시아나 탑승 ${fmtNum(L.oz)}마일 포함` : undefined, parts: [part('평생 누적', L.ke + L.st + L.oz, Lp.ke + Lp.st, R.premium.miles)] }],
+      id: 'premium', kind: 'lifetime', target: 'MCP', title: t('g.premium'), scope: t('g.lifetimeScope'),
+      options: [{ label: t('g.lifeKeSt', { n: fmtNum(R.premium.miles) }), note: L.oz ? t('g.ozIncl', { n: fmtNum(L.oz) }) : undefined, parts: [part(t('g.partLife'), L.ke + L.st + L.oz, Lp.ke + Lp.st, R.premium.miles)] }],
     }));
   }
   if (tier !== 'MM') {
     goals.push(goal({
-      id: 'million', kind: 'lifetime', target: 'MM', title: '밀리언 마일러', scope: '평생 누적',
-      options: [{ label: `대한항공 + 스카이팀 평생 ${fmtNum(R.million.miles)}마일`, note: L.oz ? `아시아나 탑승 ${fmtNum(L.oz)}마일 포함` : undefined, parts: [part('평생 누적', L.ke + L.st + L.oz, Lp.ke + Lp.st, R.million.miles)] }],
+      id: 'million', kind: 'lifetime', target: 'MM', title: t('g.million'), scope: t('g.lifetimeScope'),
+      options: [{ label: t('g.lifeKeSt', { n: fmtNum(R.million.miles) }), note: L.oz ? t('g.ozIncl', { n: fmtNum(L.oz) }) : undefined, parts: [part(t('g.partLife'), L.ke + L.st + L.oz, Lp.ke + Lp.st, R.million.miles)] }],
     }));
   }
   const headlineId = { SKYPASS: 'mcQualify', MC: 'select', MCS: 'premium', MCP: 'million', MM: null }[tier];
@@ -329,13 +333,13 @@ export function contributionOf(f, profile) {
   const inPeriod = (!profile?.periodStart || f.date >= profile.periodStart) && (!profile?.periodEnd || f.date <= profile.periodEnd);
   const tier = profile?.tier || 'SKYPASS';
   const keSt = f.credit === 'KE' || f.credit === 'ST';
-  if (tier === 'SKYPASS') out.push({ label: '모닝캄 승급', value: e, of: R.mcQualify.total });
+  if (tier === 'SKYPASS') out.push({ label: t('g.mcQualify'), value: e, of: R.mcQualify.total });
   if (tier === 'MC' && inPeriod) {
-    if (keSt) out.push({ label: '셀렉트 승급', value: e, of: R.select.miles });
-    out.push({ label: '모닝캄 유지', value: e, of: R.mcRetain.total });
+    if (keSt) out.push({ label: t('g.selectUp'), value: e, of: R.select.miles });
+    out.push({ label: t('g.mcRetain'), value: e, of: R.mcRetain.total });
   }
-  if (tier === 'MCS' && inPeriod && keSt) out.push({ label: '셀렉트 유지', value: e, of: R.selectRetain.miles });
-  if (keSt && tier !== 'MCP' && tier !== 'MM') out.push({ label: '모닝캄 프리미엄', value: e, of: R.premium.miles });
-  if (keSt && tier !== 'MM') out.push({ label: '밀리언 마일러', value: e, of: R.million.miles });
+  if (tier === 'MCS' && inPeriod && keSt) out.push({ label: t('g.selectKeep'), value: e, of: R.selectRetain.miles });
+  if (keSt && tier !== 'MCP' && tier !== 'MM') out.push({ label: t('g.premium'), value: e, of: R.premium.miles });
+  if (keSt && tier !== 'MM') out.push({ label: t('g.million'), value: e, of: R.million.miles });
   return { miles: e, points: p, rows: out, excluded: false };
 }

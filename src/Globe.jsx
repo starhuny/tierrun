@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { t as tx } from './i18n.js';
 import { geoOrthographic, geoPath, geoGraticule10, geoInterpolate, geoDistance, geoCentroid } from 'd3-geo';
 import { feature } from 'topojson-client';
 import land50 from 'world-atlas/land-50m.json';
 import land110 from 'world-atlas/land-110m.json';
-import { findAirport } from './airports.js';
+import { findAirport, cityName } from './airports.js';
 
 let LANDS = null;
 const lands = () => (LANDS ||= { hi: feature(land50, land50.objects.land), lo: feature(land110, land110.objects.land) });
@@ -184,8 +185,8 @@ export default function Globe({ flights, pins = [], selectedId, onSelect, insetL
       const [x, y] = proj(p);
       if (isSelAp && sel) {
         ctx.font = `700 12px ${col.font}`;
-        const t = String(ap.code).startsWith('pin:') ? ap.title || ap.city : `${ap.city} ${ap.code}`;
-        const tw = ctx.measureText(t).width + 16;
+        const lbl = String(ap.code).startsWith('pin:') ? ap.title || ap.city : `${cityName(ap)} ${ap.code}`;
+        const tw = ctx.measureText(lbl).width + 16;
         const r = { x: x + 8, y: y - 12, w: tw, h: 24 };
         if (r.x + r.w > s.w - 8) r.x = x - 8 - tw;
         if (r.x < 8) { r.x = Math.max(8, Math.min(x - tw / 2, s.w - 8 - tw)); r.y = y - 36; }
@@ -195,20 +196,21 @@ export default function Globe({ flights, pins = [], selectedId, onSelect, insetL
         ctx.roundRect ? ctx.roundRect(r.x, r.y, r.w, r.h, 12) : ctx.rect(r.x, r.y, r.w, r.h);
         ctx.fill();
         ctx.fillStyle = col.pillInk;
-        ctx.fillText(t, r.x + 8, r.y + r.h / 2);
+        ctx.fillText(lbl, r.x + 8, r.y + r.h / 2);
         continue;
       }
       ctx.font = `700 12px ${col.font}`;
-      const tw = ctx.measureText(ap.city).width;
+      const nm = String(ap.code).startsWith('pin:') ? ap.city : cityName(ap);
+      const tw = ctx.measureText(nm).width;
       const r = { x: x + 7, y: y - 8, w: tw + 4, h: 16 };
       if (overlaps(r)) continue;
       placed.push(r);
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = col.halo;
       ctx.lineJoin = 'round';
-      ctx.strokeText(ap.city, x + 8, y);
+      ctx.strokeText(nm, x + 8, y);
       ctx.fillStyle = col.label;
-      ctx.fillText(ap.city, x + 8, y);
+      ctx.fillText(nm, x + 8, y);
     }
     s.proj = proj;
   };
@@ -418,7 +420,7 @@ export default function Globe({ flights, pins = [], selectedId, onSelect, insetL
 
   return (
     <div ref={wrap} style={{ position: 'absolute', inset: 0 }} className="globe">
-      <canvas ref={cvs} aria-label="내 항공편 노선 지도" role="img" style={{ touchAction: interactive ? 'none' : 'auto', cursor: interactive ? undefined : 'default' }} />
+      <canvas ref={cvs} aria-label={tx('map.aria')} role="img" style={{ touchAction: interactive ? 'none' : 'auto', cursor: interactive ? undefined : 'default' }} />
     </div>
   );
 }

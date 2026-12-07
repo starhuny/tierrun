@@ -247,6 +247,12 @@ export function cityName(a) {
   return (l === 'ja' && CITY_JA[a.code]) || a.en || a.city;
 }
 
+// 공항 이름: 한국어는 한글 공항명, 그 밖은 영문 도시 이름
+export function airportName(a) {
+  if (!a) return '';
+  return getLang() === 'ko' ? a.name : (getLang() === 'ja' && CITY_JA[a.code]) || a.en || a.name;
+}
+
 export function findAirport(code) {
   return code ? AIRPORT[String(code).toUpperCase()] || null : null;
 }
