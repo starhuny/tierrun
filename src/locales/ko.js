@@ -1140,4 +1140,18 @@ export default {
   'kfd.contrib': "{g} 기여",
   // 크리스플라이어 2
   'wallet.convertedSA': ({ n }) => ` · 스타얼라이언스·스쿠트 ${n}편을 크리스플라이어로 적립`,
+  // 친구 크리스플라이어
+  'fr.kfChip': "크리스플라이어 {name}",
+  'fr.kfTo': "크리스플라이어 {g}까지 ",
+  'fr.emLeft': " · {n} EM 남음",
+  'fr.kfTop': "크리스플라이어 엘리트 골드 기준 달성",
+  'fr.kfLine': "{a} ~ {b} · {n} EM",
+  'fr.kfWithPlan': " · 예정 포함 {n} EM",
+  // Flighty 크리스플라이어
+  'im.g.SA': "스타얼라이언스 (크리스플라이어)",
+  'im.saKF': " 스타얼라이언스·스쿠트 항공편은 크리스플라이어 Elite 마일로 들어가요.",
+  'im.saAdd': " 스타얼라이언스 항공편도 가져오려면 지갑에 크리스플라이어 티어를 먼저 추가해 주세요.",
+  'im.noFlightsAny': "가져올 수 있는 항공편이 없어요.",
+  // Flighty 크리스플라이어 2
+  'im.sumKF': " · 크리스플라이어 ",
 };

@@ -8,6 +8,7 @@ import { inviteLink, flightKey } from './social.js';
 import { aircraftTop } from './aircraft.js';
 import { AS_TIER } from './alaska.js';
 import { AC_TIER } from './accor.js';
+import { KF_TIER } from './krisflyer.js';
 import { CardFace } from './Wallet.jsx';
 import Globe from './Globe.jsx';
 
@@ -29,7 +30,7 @@ const pct = (x) => `${Math.floor((x || 0) * 1000) / 10}%`;
 // 친구가 정한 지갑 순서 (예전 버전 친구는 스카이패스 먼저)
 const orderOf = (fr) => {
   const o = Array.isArray(fr.order) ? fr.order : [...(fr.ke === false ? [] : ['KE']), ...(fr.wallet || []).map((w) => w.program)];
-  return o.filter((p) => p === 'KE' || (p === 'AS' && asOf(fr)) || (p === 'ALL' && acOf(fr)));
+  return o.filter((p) => p === 'KE' || (p === 'AS' && asOf(fr)) || (p === 'SQ' && kfOf(fr)) || (p === 'ALL' && acOf(fr)));
 };
 const acOf = (fr) => (fr.wallet || []).find((w) => w.program === 'ALL' && AC_TIER[w.tier]) || null;
 // 아코르 진행률 요약 (박·포인트 중 가까운 쪽)
@@ -64,6 +65,21 @@ function asInfo(w) {
   const label = nt ? (nt.sp <= at.sp ? t('as.retain', { name: nt.name }) : nt.name) : '';
   return { at, nt, conf, all, label, rem: nt ? Math.max(0, w.nextSp - w.sp) : 0 };
 }
+const kfOf = (fr) => (fr.wallet || []).find((w) => w.program === 'SQ' && KF_TIER[w.tier]) || null;
+// 크리스플라이어 진행률 요약
+function kfInfo(w) {
+  const at = KF_TIER[w.tier];
+  const nt = w.next ? KF_TIER[w.next] : null;
+  const tgt = w.nextEm || 1;
+  const conf = nt ? Math.min(1, w.em / tgt) : 1;
+  const all = nt ? Math.min(1, w.all / tgt) : 1;
+  const label = nt ? (at.em && nt.em <= at.em ? t('kf.retain', { name: nt.name }) : nt.name) : '';
+  return { at, nt, conf, all, label, rem: nt ? Math.max(0, w.nextEm - w.em) : 0 };
+}
+function KfChip({ w }) {
+  const at = KF_TIER[w.tier];
+  return <span className="tier-chip" style={{ background: at.bg, color: at.ink }}>{t('fr.kfChip', { name: at.name })}</span>;
+}
 function KeChip({ fr }) {
   const tr = TIER[fr.tier] || TIER.SKYPASS;
   return <span className="tier-chip" style={{ background: tr.bg, color: tr.ink }}>{tr.name}</span>;
@@ -88,7 +104,7 @@ export function FriendRow({ fr, ctx, onClick, right }) {
         <span className="fr-mid">
           <span className="fr-top">
             <b>{fr.name || t('fr.noName')}</b>
-            {orderOf(fr).map((p) => (p === 'KE' ? <KeChip key="KE" fr={fr} /> : p === 'ALL' ? <AcChip key="ALL" w={acOf(fr)} /> : <AsChip key="AS" w={asOf(fr)} />))}
+            {orderOf(fr).map((p) => (p === 'KE' ? <KeChip key="KE" fr={fr} /> : p === 'ALL' ? <AcChip key="ALL" w={acOf(fr)} /> : p === 'SQ' ? <KfChip key="SQ" w={kfOf(fr)} /> : <AsChip key="AS" w={asOf(fr)} />))}
           </span>
           {fr.missing ? (
             <span className="fr-sub">{t('fr.noData')}</span>
@@ -105,6 +121,14 @@ export function FriendRow({ fr, ctx, onClick, right }) {
                 <Bar conf={x.conf} plan={Math.max(0, x.all - x.conf)} thin />
               </>
             ) : <span className="fr-sub">{t('fr.acTop')}</span>;
+          })() : orderOf(fr)[0] === 'SQ' ? (() => {
+            const x = kfInfo(kfOf(fr));
+            return x.nt ? (
+              <>
+                <span className="fr-sub num">{t('fr.kfTo', { g: x.label })}<b>{pct(x.conf)}</b>{t('fr.emLeft', { n: fmtNum(x.rem) })}</span>
+                <Bar conf={x.conf} plan={Math.max(0, x.all - x.conf)} thin />
+              </>
+            ) : <span className="fr-sub">{t('fr.kfTop')}</span>;
           })() : orderOf(fr)[0] === 'AS' ? (() => {
             const x = asInfo(asOf(fr));
             return x.nt ? (
@@ -366,6 +390,33 @@ export function FriendView({ fr, ctx, mobile, onRemove, onBack, onMap }) {
                     </div>
                     <Bar conf={x.conf} plan={Math.max(0, x.all - x.conf)} done={x.done || !x.nt} />
                     <div className="help num" style={{ marginTop: 8 }}>{t('fr.acLine', { y: w.year, n: fmtNum(w.nights), p: fmtNum(w.points) })}{x.ach ? `${t('fr.achShort', { name: x.ach.name })}${x.done ? (x.stretch ? t('fr.ptsOnly', { name: x.nt.name, r: x.rem }) : '') : t('fr.toX', { g: x.label, r: x.rem })}` : x.nt ? `${t('fr.toX', { g: x.label, r: x.rem })}` : t('fr.topReached')}</div>
+                  </div>
+                </div>
+              </Fragment>
+            );
+          })() : p === 'SQ' ? (() => {
+            const w = kfOf(fr);
+            const x = kfInfo(w);
+            return (
+              <Fragment key="SQ">
+                {i === 0 && (
+                  <div className="pad" style={{ marginTop: 10 }}>
+                    <CardFace
+                      bg={x.at.bg} ink={x.at.ink} en="SINGAPORE AIRLINES KRISFLYER" title={x.at.en} gem={x.at.gem} airline="SQ"
+                      sub={t('kf.period', { a: fmtDot(w.start), b: fmtDot(w.end) })}
+                      foot={<div className="wline"><span>{fr.name}</span><span>{fmtNum(w.em)} EM</span></div>}
+                      conf={x.conf} plan={Math.max(0, x.all - x.conf)}
+                    />
+                  </div>
+                )}
+                <div className="pad" style={{ marginTop: i === 0 ? 12 : 10 }}>
+                  <div className="card">
+                    <div className="card-h">
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><AirlineMark code="SQ" size="xs" />{i === 0 ? (x.nt ? t('fr.toGoal', { g: x.label }) : t('prog.SQ')) : t('prog.SQ')}</span>
+                      {i === 0 ? <b className="num" style={{ color: 'var(--ink)', fontSize: 18 }}>{x.nt ? pct(x.conf) : t('goal.done')}</b> : <KfChip w={w} />}
+                    </div>
+                    <Bar conf={x.conf} plan={Math.max(0, x.all - x.conf)} done={!x.nt} />
+                    <div className="help num" style={{ marginTop: 8 }}>{t('fr.kfLine', { a: fmtDot(w.start), b: fmtDot(w.end), n: fmtNum(w.em) })}{x.nt ? t('fr.toX', { g: x.label, r: `${fmtNum(x.rem)} EM` }) : t('fr.topReached')}{w.all > w.em ? t('fr.kfWithPlan', { n: fmtNum(w.all) }) : ''}</div>
                   </div>
                 </div>
               </Fragment>

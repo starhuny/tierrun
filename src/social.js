@@ -6,6 +6,7 @@ import { aircraftTop } from './aircraft.js';
 import { walletOf, hasProgram } from './wallet.js';
 import { asSummary } from './alaska.js';
 import { acSummary } from './accor.js';
+import { kfSummary } from './krisflyer.js';
 
 export const INVITE_PARAM = 'f';
 export const INVITE_KEY = 'tierrun:invite';
@@ -65,6 +66,10 @@ export function buildPublic({ profile, user, flights, goals, today, stays = [] }
       if (w.program === 'ALL') {
         const a = acSummary(w, stays, today, undefined, w.eur);
         return { program: 'ALL', tier: a.held.id, year: a.year, nights: a.conf.nights, points: a.conf.points, allNights: a.all.nights, allPoints: a.all.points, next: a.next?.id || null, nextNights: a.next?.nights ?? null, nextPoints: a.next?.points || null, goal: a.goal || '', validUntil: w.validUntil || '', earned: a.achieved?.id || null };
+      }
+      if (w.program === 'SQ') {
+        const k = kfSummary(w, flights, today);
+        return { program: 'SQ', tier: k.held.id, start: k.start, end: k.end, em: k.conf, all: k.all, next: k.next?.id || null, nextEm: k.next?.em || null, goal: k.goal || '' };
       }
       if (w.program !== 'AS') return { program: w.program };
       const x = asSummary(w, flights, today);

@@ -1138,4 +1138,18 @@ export default {
   'kfd.contrib': "Toward {g}",
   // 크리스플라이어 2
   'wallet.convertedSA': ({ n }) => ` · ${n} Star Alliance/Scoot flight${n == 1 ? "" : "s"} now credit${n == 1 ? "s" : ""} to KrisFlyer`,
+  // 친구 크리스플라이어
+  'fr.kfChip': "KrisFlyer {name}",
+  'fr.kfTo': "KrisFlyer to {g} ",
+  'fr.emLeft': " · {n} EM to go",
+  'fr.kfTop': "KrisFlyer Elite Gold threshold met",
+  'fr.kfLine': "{a} – {b} · {n} EM",
+  'fr.kfWithPlan': " · {n} EM incl. booked",
+  // Flighty 크리스플라이어
+  'im.g.SA': "Star Alliance (KrisFlyer)",
+  'im.saKF': " Star Alliance and Scoot flights go to KrisFlyer Elite miles.",
+  'im.saAdd': " To import Star Alliance flights too, add KrisFlyer to your wallet first.",
+  'im.noFlightsAny': "No flights we can import.",
+  // Flighty 크리스플라이어 2
+  'im.sumKF': " · KrisFlyer ",
 };

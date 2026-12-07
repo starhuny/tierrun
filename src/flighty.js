@@ -4,6 +4,7 @@
 import { t } from './i18n.js';
 import { baseMilesFor, defaultCredit, uid } from './core.js';
 import { normAircraft, isKnownAircraft } from './aircraft.js';
+import { kfDefaultRate } from './krisflyer.js';
 
 // Flighty는 항공사를 ICAO 3자리로 적음 → IATA 2자리
 export const ICAO_TO_IATA = {
@@ -17,6 +18,12 @@ export const ICAO_TO_IATA = {
 export const OW_ICAO = {
   ASA: 'AS', HAL: 'HA', AAL: 'AA', BAW: 'BA', CPA: 'CX', JAL: 'JL', QFA: 'QF', QTR: 'QR', FIN: 'AY',
   IBE: 'IB', MAS: 'MH', RJA: 'RJ', ALK: 'UL', RAM: 'AT', FJI: 'FJ', OMA: 'WY',
+};
+// 스타얼라이언스 + 스쿠트 (크리스플라이어 적립, 아시아나는 위 대한항공 쪽)
+export const SA_ICAO = {
+  SIA: 'SQ', TGW: 'TR', UAL: 'UA', ANA: 'NH', DLH: 'LH', SWR: 'LX', AUA: 'OS', ACA: 'AC', ANZ: 'NZ', THA: 'TG', EVA: 'BR',
+  CCA: 'CA', CSZ: 'ZH', ETH: 'ET', TAP: 'TP', LOT: 'LO', BEL: 'SN', AEE: 'A3', MSR: 'MS', AIC: 'AI', SAA: 'SA', AVA: 'AV',
+  CMP: 'CM', THY: 'TK', CTN: 'OU', DKH: 'HO',
 };
 export const GROUP_LABEL = { KE: '대한항공', ST: '스카이팀', OZ: '아시아나', OW: '원월드 (알래스카)' };
 const CABIN_MAP = { ECONOMY: 'Y', PREMIUM_ECONOMY: 'W', BUSINESS: 'C', FIRST: 'F' };
@@ -52,7 +59,7 @@ const part = (s) => {
 const dayDiff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 
 // → { rows: [{ key, group, flight, dup }], total, skipped: { other, canceled } } | throws
-export function readFlighty(text, existing = [], { withOW = false } = {}) {
+export function readFlighty(text, existing = [], { withOW = false, withSA = false } = {}) {
   const rows = parseCSV(text);
   if (rows.length < 2) throw new Error(t('im.csvEmpty'));
   const head = rows[0].map((h) => h.trim());
@@ -70,7 +77,8 @@ export function readFlighty(text, existing = [], { withOW = false } = {}) {
   for (const r of rows.slice(1)) {
     const icao = (r[C.airline] || '').trim().toUpperCase();
     const ow = withOW ? OW_ICAO[icao] || (icao.length === 2 && Object.values(OW_ICAO).includes(icao) ? icao : null) : null;
-    const code = ICAO_TO_IATA[icao] || (icao.length === 2 && ['KE', 'OZ'].includes(icao) ? icao : null) || ow;
+    const sa = withSA ? SA_ICAO[icao] || (icao.length === 2 && Object.values(SA_ICAO).includes(icao) ? icao : null) : null;
+    const code = ICAO_TO_IATA[icao] || (icao.length === 2 && ['KE', 'OZ'].includes(icao) ? icao : null) || ow || sa;
     if (!code) { other++; continue; }
     if (C.canceled >= 0 && String(r[C.canceled]).trim().toLowerCase() === 'true') { canceled++; continue; }
     const date = (r[C.date] || '').trim();
@@ -86,11 +94,13 @@ export function readFlighty(text, existing = [], { withOW = false } = {}) {
       dep: d?.time || '', arr: a?.time || '', arrOffset: d && a ? Math.max(-1, Math.min(2, dayDiff(d.date, a.date))) : 0,
       from, to, cls: '', cabin: CABIN_MAP[(r[C.cabin] || '').trim()] || 'Y', rate: 100,
       baseMiles: b.miles ?? null, baseSource: b.source ?? null, milesOverride: null,
-      credit: ow ? 'NONE' : defaultCredit(code), price: null, note: '', importedFrom: 'flighty',
+      credit: ow || sa ? 'NONE' : defaultCredit(code), price: null, note: '', importedFrom: 'flighty',
       ...(ow ? { program: 'AS', usd: null, award: false, awardPts: null, asCat: '' } : {}),
+      ...(sa && !ow ? { program: 'SQ', award: false } : {}),
       aircraft: C.aircraft >= 0 ? normAircraft(r[C.aircraft]) : '', reg: C.reg >= 0 ? String(r[C.reg] || '').trim().toUpperCase() : '',
     };
-    const group = ow ? 'OW' : code === 'KE' ? 'KE' : code === 'OZ' ? 'OZ' : 'ST';
+    if (flight.program === 'SQ') flight.rate = kfDefaultRate(flight);
+    const group = ow ? 'OW' : sa ? 'SA' : code === 'KE' ? 'KE' : code === 'OZ' ? 'OZ' : 'ST';
     const old = have.get(`${code}|${flightNo}|${date}`);
     // 이미 있는 항공편: 적립률·운임·좌석 등급 등은 그대로 두고 기종(·비어 있으면 기체 번호)만 Flighty 값으로
     let patch = null;

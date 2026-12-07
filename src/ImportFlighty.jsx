@@ -6,6 +6,7 @@ import { TIER } from './skypass.js';
 import { findAirport, cityName } from './airports.js';
 import { Icon, AirlineMark } from './ui.jsx';
 import { flightSP } from './alaska.js';
+import { emFor } from './krisflyer.js';
 
 const STEPS = () => [1, 2, 3, 4, 5, 6].map((n) => [t(`im.s${n}`), <span key={n} dangerouslySetInnerHTML={{ __html: t(`im.s${n}d`) }} />]);
 
@@ -48,7 +49,8 @@ export default function ImportFlighty({ ctx, onImport, onClose, onSettings }) {
   const [fname, setFname] = useState('');
   const [picked, setPicked] = useState(() => new Set());
   const withOW = !!ctx.asProg;
-  const [groups, setGroups] = useState({ KE: true, ST: true, OZ: true, OW: true });
+  const withSA = !!ctx.kfProg;
+  const [groups, setGroups] = useState({ KE: true, ST: true, OZ: true, OW: true, SA: true });
   const [showDup, setShowDup] = useState(false);
   const bd = baselineDate(profile);
 
@@ -58,10 +60,10 @@ export default function ImportFlighty({ ctx, onImport, onClose, onSettings }) {
     setFname(file.name);
     try {
       const text = await file.text();
-      const r = readFlighty(text, flights, { withOW });
+      const r = readFlighty(text, flights, { withOW, withSA });
       setRes(r);
       setPicked(new Set(r.rows.filter((x) => !x.dup).map((x) => x.key)));
-      if (!r.rows.length) setErr(withOW ? t('im.noFlightsOW') : t('im.noFlights'));
+      if (!r.rows.length) setErr(withOW || withSA ? t('im.noFlightsAny') : t('im.noFlights'));
     } catch (e) {
       setRes(null);
       setErr(e.message || t('im.readFail'));
@@ -73,6 +75,7 @@ export default function ImportFlighty({ ctx, onImport, onClose, onSettings }) {
   const dups = shownAll.filter((x) => x.dup); // 이미 앱에 있는 항공편 (기종만 반영)
   const chosen = shown.filter((x) => picked.has(x.key));
   const totalMi = chosen.reduce((a, x) => a + earnedMiles(x.flight), 0);
+  const totalEM = chosen.reduce((a, x) => a + (x.flight.program === 'SQ' ? emFor(x.flight).em : 0), 0);
   const totalSP = chosen.reduce((a, x) => a + (x.flight.program === 'AS' ? flightSP(x.flight, ctx.asProg).sp : 0), 0);
   const count = (g) => res?.rows.filter((x) => x.group === g).length || 0;
   const toggle = (k) => setPicked((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
@@ -132,14 +135,14 @@ export default function ImportFlighty({ ctx, onImport, onClose, onSettings }) {
             <div className="card">
               <div className="card-h"><span>{t('im.found', { t: fmtNum(res.total), n: fmtNum(res.rows.length) })}</span></div>
               <div className="imp-groups">
-                {(withOW ? ['KE', 'ST', 'OZ', 'OW'] : ['KE', 'ST', 'OZ']).map((g) => (
+                {['KE', 'ST', 'OZ', ...(withOW ? ['OW'] : []), ...(withSA ? ['SA'] : [])].map((g) => (
                   <button key={g} className={`imp-g ${groups[g] ? 'on' : ''}`} onClick={() => setGroups((s) => ({ ...s, [g]: !s[g] }))} aria-pressed={groups[g]}>
                     <span className="ck">{groups[g] && <Icon name="check" size={12} stroke={3} />}</span>{t(`im.g.${g}`)} <b className="num">{count(g)}</b>
                   </button>
                 ))}
               </div>
               <p className="help" style={{ margin: '10px 0 0' }}>
-                {t('im.skippedOther', { n: fmtNum(res.skipped.other) })}{res.skipped.canceled ? t('im.skippedCanceled', { n: res.skipped.canceled }) : ''}{t('im.skipped')}{withOW ? t('im.owAS') : t('im.owAdd')}
+                {t('im.skippedOther', { n: fmtNum(res.skipped.other) })}{res.skipped.canceled ? t('im.skippedCanceled', { n: res.skipped.canceled }) : ''}{t('im.skipped')}{withOW ? t('im.owAS') : t('im.owAdd')}{withSA ? t('im.saKF') : t('im.saAdd')}
               </p>
             </div>
             <BaseCheck profile={profile} onSettings={onSettings} />
@@ -188,7 +191,7 @@ export default function ImportFlighty({ ctx, onImport, onClose, onSettings }) {
                       <span className="t">{cityName(findAirport(f.from)) || f.from} → {cityName(findAirport(f.to)) || f.to}</span>
                       <span className="s num">{f.airline} {f.flightNo} · {fmtDate(f.date, { weekday: false })}{f.aircraft ? ` · ${f.aircraft}` : ''}</span>
                     </span>
-                    <span className="mi num">{f.program === 'AS' ? `+${fmtNum(flightSP(f, ctx.asProg).sp)} SP` : f.baseMiles != null ? `+${fmtNum(earnedMiles(f))}` : '–'}</span>
+                    <span className="mi num">{f.program === 'SQ' ? `+${fmtNum(emFor(f).em)} EM` : f.program === 'AS' ? `+${fmtNum(flightSP(f, ctx.asProg).sp)} SP` : f.baseMiles != null ? `+${fmtNum(earnedMiles(f))}` : '–'}</span>
                   </label>
                 );
               })}
@@ -197,7 +200,7 @@ export default function ImportFlighty({ ctx, onImport, onClose, onSettings }) {
           {shown.length === 0 && <p className="muted" style={{ margin: '0 20px', fontSize: 14 }}>{t('im.noneNew')}</p>}
           <div className="sumbar">
             <div className="line num">
-              <span>{t('im.sumNew')}<b>{t('list.cntFlights', { n: chosen.length })}</b>{totalMi > 0 || !totalSP ? <>{t('im.sum100')}<b>{t('unit.miles', { n: fmtNum(totalMi) })}</b></> : null}{totalSP ? <>{t('im.sumAS')}<b>{fmtNum(totalSP)} SP</b></> : null}</span>
+              <span>{t('im.sumNew')}<b>{t('list.cntFlights', { n: chosen.length })}</b>{totalMi > 0 || (!totalSP && !totalEM) ? <>{t('im.sum100')}<b>{t('unit.miles', { n: fmtNum(totalMi) })}</b></> : null}{totalSP ? <>{t('im.sumAS')}<b>{fmtNum(totalSP)} SP</b></> : null}{totalEM ? <>{t('im.sumKF')}<b>{fmtNum(totalEM)} EM</b></> : null}</span>
               {patches.length > 0 && <span dangerouslySetInnerHTML={{ __html: t('im.sumExisting', { n: patches.length }) }} />}
             </div>
             {beforeBase > 0 && <div className="help" style={{ color: 'var(--warn)', margin: 0 }}>{t('im.overlap', { n: beforeBase })}</div>}
