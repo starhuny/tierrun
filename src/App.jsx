@@ -634,7 +634,7 @@ export default function App() {
   const panelW = Math.min(420, Math.max(340, vw * 0.31));
   const onMap = mobile && tab === 'map' && !view;
   const avatar = <Avatar user={ad?.user} name={profile?.name} onClick={() => setStack({ name: 'wallet' })} />;
-  const yirBanner = evYear && !profile?.sample && flights.some((f) => f.date < today) ? (
+  const yirBanner = evYear && !profile?.sample ? (
     <button className="banner yir-banner" onClick={() => setStack({ name: 'yir' })}><Icon name="trophy" size={16} /><span><b>{evYear} 올해의 마일런</b>이 열렸어요 · 12월 한정</span><Icon name="chev" size={16} style={{ marginLeft: 'auto' }} /></button>
   ) : null;
   const banner0 =
@@ -836,6 +836,7 @@ export default function App() {
           </div>
         }
         board={ad?.yir && ad?.user ? ad.yir : null}
+        onAdd={addNew}
       />
     );
   } else if (tab === 'cost') {

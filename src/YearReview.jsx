@@ -19,7 +19,7 @@ export function fmtMetric(id, v) {
 }
 const ymLabel = (ym) => `${+ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월`;
 
-export default function YearView({ ctx, year, head, board }) {
+export default function YearView({ ctx, year, head, board, onAdd }) {
   const r = useMemo(() => yearReview({ flights: ctx.flights, trips: ctx.trips, stays: ctx.stays, today: ctx.today, year }), [ctx.flights, ctx.trips, ctx.stays, ctx.today, year]);
   const mine = boardMetrics(r);
   const [rows, setRows] = useState(null);
@@ -91,7 +91,10 @@ export default function YearView({ ctx, year, head, board }) {
               {shareMsg && <div className="yir-sub" style={{ marginTop: 6 }}>{shareMsg}</div>}
             </>
           ) : (
-            <p className="yir-sub" style={{ marginTop: 10 }}>이 기간에 탄 항공편이 아직 없어요. 지난 항공편을 넣으면 한 해가 정리돼요.</p>
+            <>
+              <p className="yir-sub" style={{ marginTop: 10 }}>{r.from.slice(0, 4)}년 12월부터 {year}년 11월까지 탄 항공편이 아직 없어요. 지난 항공편을 넣으면 한 해가 정리되고 순위에도 들어가요.</p>
+              {onAdd && <button className="btn sm yir-share" onClick={onAdd}><Icon name="plus" size={16} />지난 항공편 추가</button>}
+            </>
           )}
         </div>
       </div>
@@ -109,7 +112,7 @@ export default function YearView({ ctx, year, head, board }) {
         </div>
       )}
 
-      <div className="section-h"><span>부문별 1등</span><span className="faint">{all ? `참여 ${fmtNum(all.length)}명` : ''}</span></div>
+      <div className="section-h"><span>부문별 1등</span><span className="faint">{all ? `참여 ${fmtNum(all.filter((x) => x.m?.flights > 0).length)}명` : ''}</span></div>
       {!uid ? (
         <p className="muted" style={{ margin: '0 20px', fontSize: 14 }}>구글로 로그인하면 티어 트래커 사용자 전체와 비교할 수 있어요.</p>
       ) : !all ? (
