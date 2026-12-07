@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d3f94"/>
+      <stop offset="1" stop-color="#091239"/>
+    </linearGradient>
+    <linearGradient id="c1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b8cf0"/><stop offset="1" stop-color="#2166d4"/>
+    </linearGradient>
+    <linearGradient id="c2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b9dcff"/><stop offset="1" stop-color="#8fc2fa"/>
+    </linearGradient>
+    <linearGradient id="c3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8eef8"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#030a24" flood-opacity=".45"/>
+    </filter>
+    <pattern id="hatch" width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="36" height="36" fill="#7db4f7"/><rect width="18" height="36" fill="#2b7de9"/>
+    </pattern>
+    <clipPath id="bar"><rect x="262" y="700" width="500" height="44" rx="22"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect x="192" y="204" width="640" height="420" rx="64" fill="url(#c1)" filter="url(#sh)"/>
+  <rect x="192" y="304" width="640" height="420" rx="64" fill="url(#c2)" filter="url(#sh)"/>
+  <rect x="192" y="404" width="640" height="420" rx="64" fill="url(#c3)" filter="url(#sh)"/>
+  <!-- 앞 카드: 로고 점 + 글자 줄 + 진행 막대 -->
+  <circle cx="290" cy="500" r="34" fill="#0c1d55"/>
+  <rect x="348" y="478" width="230" height="20" rx="10" fill="#0c1d55"/>
+  <rect x="348" y="510" width="140" height="14" rx="7" fill="#9aa8c7"/>
+  <rect x="262" y="700" width="500" height="44" rx="22" fill="#dbe3f2"/>
+  <g clip-path="url(#bar)">
+    <rect x="262" y="700" width="300" height="44" fill="#0c1d55"/>
+    <rect x="562" y="700" width="110" height="44" fill="url(#hatch)"/>
+  </g>
+</svg>
