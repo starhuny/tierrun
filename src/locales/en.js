@@ -1078,4 +1078,11 @@ export default {
   'as2.nameHelp': "Shown to friends and on share images.",
   // 홈 화면 안내
   'a2hs.text': "Use it like an app: tap <b>Share → Add to Home Screen</b> in Safari. If you added it before, remove it and add it again to get the new icon.",
+  // 지원 예정 프로그램
+  'p.JL.name': "Japan Airlines JAL Mileage Bank",
+  'p.JL.short': "JAL",
+  'p.CX.name': "Cathay Pacific Marco Polo Club",
+  'p.CX.short': "Cathay",
+  'p.SQ.name': "Singapore Airlines KrisFlyer",
+  'p.SQ.short': "Singapore",
 };

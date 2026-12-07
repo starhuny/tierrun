@@ -98,31 +98,17 @@ export function SetupStart({ user, onNext, onSample }) {
 }
 
 /* ───────── 지갑 ───────── */
-export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onAppSettings, onEditProgram, onFriends, onReorder, onRename, onClose }) {
+export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onAppSettings, onEditProgram, onFriends, onReorder, onClose }) {
   const wallet = walletOf(ctx.profile);
   const [edit, setEdit] = useState(false);
   const shown = ctx.profile?.name || user?.name || '';
-  const [nm, setNm] = useState(null); // 이름 고치는 중이면 입력값
-  const saveName = () => {
-    const v = (nm || '').trim().slice(0, 20);
-    if (v && v !== ctx.profile?.name) onRename?.(v);
-    setNm(null);
-  };
   const missing = programList(ctx.profile).filter((p) => !wallet.some((w) => w.program === p.id));
   return (
     <div className="fade-in">
       <div className="dhead">
         <span className="mark" style={{ background: 'var(--navy-btn)', color: 'var(--navy-btn-ink)' }}><Icon name="wallet" size={16} /></span>
         <div style={{ minWidth: 0, flex: 1 }}>
-          {nm != null ? (
-            <form className="name-edit" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
-              <input className="input" autoFocus value={nm} maxLength={20} placeholder={t('w.namePh')} onChange={(e) => setNm(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Escape' && setNm(null)} aria-label={t('w.namePh')} />
-            </form>
-          ) : (
-            <button type="button" className="k name-btn" onClick={() => onRename && setNm(shown)} aria-label={t('w.rename')}>
-              {shown || t('w.myWallet')}{onRename && <Icon name="edit" size={13} />}
-            </button>
-          )}
+          <div className="k">{shown || t('w.myWallet')}</div>
           <h2>{t('strip.wallet')}</h2>
         </div>
         <button className="icon-btn" onClick={onClose} aria-label={t('common.close')}><Icon name="close" size={18} /></button>

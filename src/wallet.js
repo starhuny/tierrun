@@ -9,12 +9,18 @@ export const PROGRAMS = {
   KE: { id: 'KE', name: '대한항공 스카이패스', short: '스카이패스', airline: 'KE', alliance: 'ST' },
   AS: { id: 'AS', name: '알래스카 Atmos 리워드', short: '알래스카', airline: 'AS', alliance: 'OW' },
   ALL: { id: 'ALL', name: '아코르 ALL', short: '아코르', airline: 'ALL', alliance: 'HOTEL', hotel: true },
+  JL: { id: 'JL', name: '일본항공 JAL 마일리지뱅크', short: 'JAL', airline: 'JL', alliance: 'OW', soon: true },
+  CX: { id: 'CX', name: '캐세이퍼시픽 마르코폴로 클럽', short: '캐세이', airline: 'CX', alliance: 'OW', soon: true },
+  SQ: { id: 'SQ', name: '싱가포르항공 크리스플라이어', short: '싱가포르항공', airline: 'SQ', alliance: 'SA', soon: true },
   TK: { id: 'TK', name: '터키항공 Miles&Smiles', short: '터키항공', airline: 'TK', alliance: 'SA', soon: true },
   WE: { id: 'WE', name: '파라타항공 클럽 파라타', short: '파라타', airline: 'WE', alliance: null, soon: true },
 };
 tProps(PROGRAMS.KE, { name: 'p.KE.name', short: 'prog.KE' });
 tProps(PROGRAMS.AS, { name: 'p.AS.name', short: 'prog.AS' });
 tProps(PROGRAMS.ALL, { name: 'p.ALL.name', short: 'prog.ALL' });
+tProps(PROGRAMS.JL, { name: 'p.JL.name', short: 'p.JL.short' });
+tProps(PROGRAMS.CX, { name: 'p.CX.name', short: 'p.CX.short' });
+tProps(PROGRAMS.SQ, { name: 'p.SQ.name', short: 'p.SQ.short' });
 tProps(PROGRAMS.TK, { name: 'p.TK.name', short: 'p.TK.short' });
 tProps(PROGRAMS.WE, { name: 'p.WE.name', short: 'p.WE.short' });
 export const PROGRAM_LIST = Object.values(PROGRAMS);
