@@ -1,3 +1,4 @@
+import { t, getLang } from './i18n.js';
 // 스카이패스 기준 데이터
 // - 구간별 적립 마일리지: 대한항공 홈페이지 '구간별 적립 마일리지' (일반석 편도, 적립률 100% 기준)
 //   대한항공이 직접 운항하는 정기편에 적용. 표에 없는 구간은 대권거리로 추정합니다.
@@ -91,11 +92,11 @@ export const KE_CABIN = {
 
 // 좌석 등급 (표시용) — 예약 등급을 모를 때 쓰는 대표 적립률
 export const CABINS = [
-  { id: 'Y', name: '일반석', rate: 100 },
-  { id: 'W', name: '프리미엄', rate: 100 },
-  { id: 'C', name: '비즈니스', rate: 125 },
-  { id: 'F', name: '일등석', rate: 200 },
-];
+  { id: 'Y', rate: 100 },
+  { id: 'W', rate: 100 },
+  { id: 'C', rate: 125 },
+  { id: 'F', rate: 200 },
+].map((c) => Object.defineProperty(c, 'name', { get: () => t(`cabin.${c.id}`), enumerable: true }));
 export const CABIN = Object.fromEntries(CABINS.map((c) => [c.id, c]));
 export function cabinFromClass(cls) {
   const c = String(cls || '').toUpperCase();
@@ -111,11 +112,15 @@ export const RATE_STOPS = [10, 20, 25, 30, 50, 70, 80, 100, 110, 125, 130];
 
 // 실적 구분
 export const CREDIT = {
-  KE: { label: '대한항공', short: '대한항공', desc: '대한항공 편명 · 탑승 횟수 포인트 적립' },
-  ST: { label: '스카이팀', short: '스카이팀', desc: '셀렉트·프리미엄·밀리언 마일러에 합산' },
-  OT: { label: '기타 제휴', short: '제휴', desc: '모닝캄 자격의 제휴사 실적에만 합산' },
-  NONE: { label: '미반영', short: '미반영', desc: '스카이패스 등급 실적에 넣지 않음' },
+  KE: {}, ST: {}, OT: {}, NONE: {},
 };
+for (const [k, c] of Object.entries(CREDIT)) {
+  Object.defineProperties(c, {
+    label: { get: () => t(`credit.${k}.label`), enumerable: true },
+    short: { get: () => (k === 'OT' ? t('credit.OT.short') : t(`credit.${k}.label`)), enumerable: true },
+    desc: { get: () => t(`credit.${k}.desc`), enumerable: true },
+  });
+}
 
 // 항공사 (마크 색은 구분용)
 // alliance: ST 스카이팀 · OW 원월드 · SA 스타얼라이언스 (아시아나는 대한항공 실적이라 스카이팀으로 묶어 보여줌)
@@ -200,7 +205,12 @@ export const TIERS = [
   { id: 'MCP', name: '모닝캄 프리미엄', en: 'Morning Calm Premium', bg: 'linear-gradient(135deg,#d8bd8f 0%,#bf9b66 55%,#a27f4d 100%)', ink: '#2b1d07', accent: '#b8915c' },
   { id: 'MM', name: '밀리언 마일러', en: 'Million Miler', bg: 'linear-gradient(135deg,#3a3b40 0%,#1f2024 55%,#0f0f12 100%)', ink: '#ffffff', accent: '#2a2b30' },
 ];
-export const TIER = Object.fromEntries(TIERS.map((t) => [t.id, t]));
+// 등급 이름: 한국어는 한글, 그 밖은 영문 공식 이름
+for (const x of TIERS) {
+  const ko = x.name;
+  Object.defineProperty(x, 'name', { get: () => (getLang() === 'ko' ? ko : x.en), enumerable: true });
+}
+export const TIER = Object.fromEntries(TIERS.map((x) => [x.id, x]));
 
 // 등급 기준 (설정에서 바꿀 수 있음)
 export const DEFAULT_RULES = {
@@ -214,10 +224,13 @@ export const DEFAULT_RULES = {
 
 // 얼라이언스
 export const ALLIANCES = [
-  { id: 'ST', name: '스카이팀', en: 'SkyTeam' },
-  { id: 'OW', name: '원월드', en: 'oneworld' },
-  { id: 'SA', name: '스타얼라이언스', short: '스타', en: 'Star Alliance' },
-];
+  { id: 'ST', en: 'SkyTeam' },
+  { id: 'OW', en: 'oneworld' },
+  { id: 'SA', en: 'Star Alliance', hasShort: true },
+].map((a) => Object.defineProperties(a, {
+  name: { get: () => t(`alliance.${a.id}`), enumerable: true },
+  short: { get: () => (a.hasShort ? t(`alliance.${a.id}.short`) : undefined), enumerable: true },
+}));
 export const ALLIANCE = Object.fromEntries(ALLIANCES.map((a) => [a.id, a]));
 export const AIRLINE_GROUPS = [
   ['대한항공 · 스카이팀', (a) => a.alliance === 'ST'],

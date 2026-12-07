@@ -25,9 +25,9 @@ import { flightSP } from './alaska.js';
 (() => {
   try {
     const sp = new URLSearchParams(location.search);
-    const t = sp.get(INVITE_PARAM);
-    if (!t) return;
-    sessionStorage.setItem(INVITE_KEY, t);
+    const tok = sp.get(INVITE_PARAM);
+    if (!tok) return;
+    sessionStorage.setItem(INVITE_KEY, tok);
     sp.delete(INVITE_PARAM);
     history.replaceState(null, '', location.pathname + (sp.toString() ? `?${sp}` : '') + location.hash);
   } catch { /* 무시 */ }
@@ -86,8 +86,8 @@ export default function App() {
   const loaded = useRef(false);
   const scrollRef = useRef(null);
 
-  const say = useCallback((t, undo, ms) => {
-    setToast(undo ? { text: t, undo } : t);
+  const say = useCallback((msg, undo, ms) => {
+    setToast(undo ? { text: msg, undo } : msg);
     clearTimeout(say.t);
     say.t = setTimeout(() => setToast(null), ms || (undo ? 5000 : 2600));
   }, []);
@@ -114,7 +114,7 @@ export default function App() {
       if (ac0) {
         const add = [];
         if (ac0.zh && !(s.stays || []).some(isZhStay)) add.push(makeZhStay(ac0.zhDate || ac0.baseDate || todayISO(), uid()));
-        for (const f of ac0.fast || []) if (f?.date && +f.nights > 0) add.push(makeBonusStay(f.date, uid(), f.label || '보너스 박', +f.nights));
+        for (const f of ac0.fast || []) if (f?.date && +f.nights > 0) add.push(makeBonusStay(f.date, uid(), f.label || t('stay.bonusNights'), +f.nights));
         s.stays = [...(s.stays || []), ...add];
         s.profile = { ...s.profile, wallet: w0.map((w) => (w === ac0 ? { ...w, zh: false, zhDate: '', fast: [] } : w)) };
       }
@@ -123,7 +123,7 @@ export default function App() {
       setPhase('ready');
       aiAvailable().then(setAiOk).catch(() => setAiOk(false));
     } catch (e) {
-      setBootErr(e.message || '불러오지 못했어요.');
+      setBootErr(e.message || t('app.loadFail'));
       setPhase('error');
     }
   };
@@ -143,10 +143,10 @@ export default function App() {
   // 저장 (변경 후 잠시 뒤 한 번)
   useEffect(() => {
     if (!loaded.current || !ad) return;
-    const t = setTimeout(() => {
-      Promise.resolve(ad.save(state)).catch(() => say('저장하지 못했어요. 연결을 확인해 주세요.'));
+    const timer = setTimeout(() => {
+      Promise.resolve(ad.save(state)).catch(() => say(t('app.saveFail')));
     }, 450);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [state, ad, say]);
 
   const profile = state.profile;
@@ -173,7 +173,7 @@ export default function App() {
   const lastLoad = useRef(0);
   const lastPub = useRef('');
   const invited = useRef(new Set());
-  const ruleMsg = (e) => (String(e?.code || e?.message || '').includes('permission') ? '친구 기능 준비 중이에요. (Firebase 보안 규칙 업데이트 필요)' : e?.message || '친구 목록을 불러오지 못했어요.');
+  const ruleMsg = (e) => (String(e?.code || e?.message || '').includes('permission') ? t('fr.rulesPending') : e?.message || t('fr.loadFail'));
   const loadFriends = useCallback(async (force) => {
     if (!social || (!force && Date.now() - lastLoad.current < 30000)) return;
     lastLoad.current = Date.now();
@@ -190,8 +190,8 @@ export default function App() {
     const token = sessionStorage.getItem(INVITE_KEY);
     if (token) {
       sessionStorage.removeItem(INVITE_KEY);
-      if (!social) say('친구 추가는 Google 로그인 후에 할 수 있어요');
-      else social.join(token).then((r) => { say(r.self ? '내 초대 링크예요. 친구에게 보내 주세요' : `${r.name || '친구'}님과 친구가 됐어요`); loadFriends(true); }).catch((e) => say(ruleMsg(e)));
+      if (!social) say(t('fr.needLogin'));
+      else social.join(token).then((r) => { say(r.self ? t('fr.ownInvite') : t('fr.joined', { name: r.name || t('common.friend') })); loadFriends(true); }).catch((e) => say(ruleMsg(e)));
     }
     loadFriends(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,10 +219,10 @@ export default function App() {
     const sum = buildPublic({ profile: { ...profile, wallet: walletOf(profile).map((w) => (w.program === 'ALL' && acProg ? acProg : w)) }, user: ad.user, flights, goals, today, stays: state.stays || [] });
     const json = JSON.stringify(sum);
     if (json === lastPub.current) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       social.publish(sum).then(() => { lastPub.current = json; }).catch(() => {});
     }, 1500);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [social, profile, flights, goals, today, ad, state.stays, fx]);
   const together = useMemo(() => togetherMap(flights, friends, today), [flights, friends, today]);
   // 새 버전 배포 알림 (열어 둔 화면이 예전 버전이면 새로고침 안내)
@@ -246,7 +246,7 @@ export default function App() {
       await social.remove(uid);
       setFriends((l) => l.filter((x) => x.uid !== uid));
       setStack((v) => (v?.name === 'friend' ? { name: 'friends' } : v));
-      say(`${fr?.name || '친구'}님을 친구에서 삭제했어요`);
+      say(t('fr.removed', { name: fr?.name || t('common.friend') }));
     } catch (e) {
       say(ruleMsg(e));
     }
@@ -255,7 +255,7 @@ export default function App() {
     const old = profile?.invite;
     if (old) social?.dropInvite(old);
     setState((s) => ({ ...s, profile: { ...s.profile, invite: newToken() } }));
-    say('새 초대 링크를 만들었어요. 예전 링크는 더 이상 열리지 않아요');
+    say(t('fr.newInvite'));
   };
 
   const asProg = progEntry(profile, 'AS');
@@ -286,17 +286,17 @@ export default function App() {
       return { ...s, profile: { ...base, wallet: next }, flights: s.flights.map((f) => (conv.has(f.id) ? { ...f, program: entry.program, credit: 'NONE' } : f)) };
     });
     setSetupPick(null);
-    const nm = { AS: '알래스카', ALL: '아코르' }[entry.program] || '';
+    const nm = ['AS', 'ALL'].includes(entry.program) ? t(`prog.${entry.program}`) : '';
     // 처음 설정에서 여러 개 골랐으면 다음 것으로
     if (queue.length) {
       setStack({ name: 'tieradd', program: queue[0], queue: queue.slice(1) });
-      say(`${nm} 설정 완료! 이어서 ${{ AS: '알래스카', ALL: '아코르' }[queue[0]]}를 설정해요`);
+      say(t('wallet.setupDoneNext', { a: nm, b: t(`prog.${queue[0]}`) }));
       return;
     }
     setTierProg(entry.program);
     setStack(null);
     setTab('tier');
-    say(isNew ? `지갑에 ${nm} 티어를 추가했어요${conv.size ? ` · 원월드 ${conv.size}편을 알래스카로 적립` : ''}` : '저장했어요');
+    say(isNew ? t('wallet.addedTier', { name: nm }) + (conv.size ? t('wallet.convertedOw', { n: conv.size }) : '') : t('common.saved'));
   };
   const removeTier = (program) => {
     setState((s) => ({
@@ -306,14 +306,14 @@ export default function App() {
     }));
     setTierProg(null);
     setStack({ name: 'wallet' });
-    say(program === 'KE' ? '스카이패스를 지갑에서 뺐어요. 항공편 기록은 그대로예요' : program === 'ALL' ? '아코르를 지갑에서 뺐어요. 숙박 기록은 그대로예요' : '지갑에서 뺐어요. 해당 항공편은 스카이패스 항공편으로 돌아갔어요');
+    say(program === 'KE' ? t('wallet.removedKE') : program === 'ALL' ? t('wallet.removedALL') : t('wallet.removedOther'));
   };
   // 지갑에 스카이패스 추가 (알래스카만으로 시작한 경우)
   const addProgram = (id) => {
     if (id === 'KE') {
       if (!hasProgram(profile, 'KE')) setWallet((w) => [{ program: 'KE' }, ...w]);
       setStack({ name: 'settings' });
-      say('스카이패스를 지갑에 넣었어요. 등급과 실적을 확인해 주세요');
+      say(t('wallet.addedKE'));
     } else setStack({ name: 'tieradd', program: id });
   };
   const patchProg = (program, patch) => setWallet((w) => w.map((x) => (x.program === program ? { ...x, ...(typeof patch === 'function' ? patch(x) : patch) } : x)));
@@ -337,13 +337,13 @@ export default function App() {
       return { ...s, stays: list.some((x) => x.id === st.id) ? list.map((x) => (x.id === st.id ? st : x)) : [...list, st] };
     });
     setStack(null);
-    say(`숙박 저장 · ${st.hotel}`);
+    say(t('stay.saved', { hotel: st.hotel }));
   };
   const deleteStay = (id) => {
     const old = (state.stays || []).find((x) => x.id === id);
     setState((s) => ({ ...s, stays: (s.stays || []).filter((x) => x.id !== id) }));
     setStack(null);
-    say('숙박을 삭제했어요', () => { setState((s) => ({ ...s, stays: [...(s.stays || []), old] })); setToast(null); });
+    say(t('stay.deleted'), () => { setState((s) => ({ ...s, stays: [...(s.stays || []), old] })); setToast(null); });
   };
   const editTrip = (f) => setStack({ name: 'form', tripId: f.tripId, flightId: f.id });
 
@@ -352,9 +352,9 @@ export default function App() {
     const cnt = new Map();
     for (const f of flightsArr) cnt.set(f.tripId, (cnt.get(f.tripId) || 0) + 1);
     const out = {};
-    for (const [k, t] of Object.entries(tripsObj)) {
+    for (const [k, tr] of Object.entries(tripsObj)) {
       if (!cnt.has(k)) continue;
-      out[k] = cnt.get(k) === 1 && t.kind !== 'oneway' ? { ...t, kind: 'oneway', priceMode: 'each', price: null } : t;
+      out[k] = cnt.get(k) === 1 && tr.kind !== 'oneway' ? { ...tr, kind: 'oneway', priceMode: 'each', price: null } : tr;
     }
     return out;
   };
@@ -369,7 +369,7 @@ export default function App() {
     const first = sortFlights(fl)[0];
     const mi = fl.reduce((a, f) => a + earnedMiles(f), 0);
     const sp = fl.reduce((a, f) => a + (f.program === 'AS' ? flightSP(f, progEntry(profile, 'AS')).sp : 0), 0);
-    say(`${fl.length}개 구간 저장 · ${[mi || !sp ? `${fmtNum(mi)}마일` : '', sp ? `${fmtNum(sp)} SP` : ''].filter(Boolean).join(' · ')}`);
+    say(t('fl.savedSegs', { n: fl.length, earn: [mi || !sp ? t('unit.miles', { n: fmtNum(mi) }) : '', sp ? t('unit.sp', { n: fmtNum(sp) }) : ''].filter(Boolean).join(' · ') }));
     setPicking(null);
     if (first) open(first.id);
     else close();
@@ -384,7 +384,7 @@ export default function App() {
     });
     setSel(null);
     setStack(null);
-    say('삭제했어요');
+    say(t('common.deleted'));
   };
   // 목록에서 밀어서 삭제 (되돌리기 가능)
   const swipeDelete = (id) => {
@@ -402,7 +402,7 @@ export default function App() {
       return { ...s, flights: rest, trips: trips2 };
     });
     if (sel === id) setSel(null);
-    say(`${f.airline} ${f.flightNo} 삭제했어요`, () => {
+    say(t('fl.deletedOne', { code: `${f.airline} ${f.flightNo}` }), () => {
       setState((s) => ({ ...s, flights: s.flights.some((x) => x.id === f.id) ? s.flights : [...s.flights, f], trips: trip ? { ...s.trips, [trip.id]: trip } : s.trips }));
       setToast(null);
     });
@@ -419,13 +419,13 @@ export default function App() {
     setTab('flights');
     say(
       [
-        fl.length ? `새 항공편 ${fl.length}편을 추가했어요 (${(() => {
+        fl.length ? t('fl.importedNew', { n: fl.length, earn: (() => {
           const mi = fl.reduce((a, f) => a + earnedMiles(f), 0);
           const sp = fl.reduce((a, f) => a + (f.program === 'AS' ? flightSP(f, progEntry(profile, 'AS')).sp : 0), 0);
-          return [mi || !sp ? `${fmtNum(mi)}마일` : '', sp ? `${fmtNum(sp)} SP` : ''].filter(Boolean).join(' · ');
-        })()})` : '',
-        dupCount ? `이미 있던 ${dupCount}편은 적립률은 그대로 두고 기종만 반영했어요` : '',
-      ].filter(Boolean).join(' · ') || '바뀐 내용이 없어요',
+          return [mi || !sp ? t('unit.miles', { n: fmtNum(mi) }) : '', sp ? t('unit.sp', { n: fmtNum(sp) }) : ''].filter(Boolean).join(' · ');
+        })() }) : '',
+        dupCount ? t('fl.importedDup', { n: dupCount }) : '',
+      ].filter(Boolean).join(' · ') || t('fl.noChange'),
       null,
       6000,
     );
@@ -445,7 +445,7 @@ export default function App() {
       return { ...s, flights: [...s.flights.filter((f) => f.tripId !== tripId), ...moved], trips: trips2 };
     });
     setStack(null);
-    say('여정을 풀어서 구간마다 따로 저장했어요');
+    say(t('fl.tripSplit'));
   };
   // 목록에서 골라 여정으로 묶기
   const [picking, setPicking] = useState(null); // null | Set(id)
@@ -465,14 +465,14 @@ export default function App() {
     });
     setSel(null);
     setStack(null);
-    say('여정을 삭제했어요');
+    say(t('fl.tripDeleted'));
   };
   const loadSample = () => {
     const s = sampleState(today);
     setState((cur) => ({ profile: cur.profile && !cur.profile.sample ? cur.profile : s.profile, flights: s.flights, trips: s.trips, stays: cur.stays || [] }));
     setStack(null);
     setTab('flights');
-    say('예시 데이터를 불러왔어요');
+    say(t('sample.loaded'));
   };
   const clearSample = () => {
     setState({ profile: null, flights: [], trips: {}, stays: [] });
@@ -488,7 +488,7 @@ export default function App() {
   //  누가·언제 탔는지는 보내지 않고 편명과 출발·도착 공항만. 한 번 보낸 건 이 기기에 표시해 다시 안 보냄
   useEffect(() => {
     if (phase !== 'ready' || !ad?.flightdb || !ad?.user || profile?.sample) return;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const key = `tierrun:fdb:${ad.user.id}`;
       let sent;
       try { sent = new Set(JSON.parse(localStorage.getItem(key) || '[]')); } catch { sent = new Set(); }
@@ -531,7 +531,7 @@ export default function App() {
       }
       try { localStorage.setItem(key, JSON.stringify([...sent].slice(-3000))); } catch { /* 무시 */ }
     }, 4000);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [phase, ad, flights, profile?.sample]);
 
   // 대한항공·아시아나 앞으로 탈 항공편: 하루 한 번 공항 운항 스케줄과 비교해 바뀐 시각 반영
@@ -544,7 +544,7 @@ export default function App() {
     if (last === today) return;
     const todo = flights.filter((f) => ['KE', 'OZ'].includes(String(f.airline).toUpperCase()) && f.date > today && f.from && f.to && f.flightNo).slice(0, 40);
     if (!todo.length) return;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const res = new Map();
       for (let i = 0; i < todo.length; i += 4) {
         const part = await Promise.all(todo.slice(i, i + 4).map((f) => fetchTimes(f).then((r) => [f.id, r])));
@@ -577,9 +577,9 @@ export default function App() {
         }),
         };
       });
-      setTimeout(() => changed && say(`대한항공·아시아나 스케줄 변경 ${changed}편 시각을 고쳤어요`, null, 4000), 150);
+      setTimeout(() => changed && say(t('fl.schedFixed', { n: changed }), null, 4000), 150);
     }, 5000);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [phase, today, flights.length, ad?.user?.id, profile?.sample]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 올해의 마일런 (12월 한정): 부문별 숫자만 순위표에 올림
@@ -587,7 +587,7 @@ export default function App() {
   useEffect(() => {
     if (!evYear || phase !== 'ready' || !ad?.yir || !ad?.user || profile?.sample) return;
     const key = `tierrun:yir:${ad.user.id}:${evYear}`;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
         const m = boardMetrics(yearReview({ flights, trips, stays, today, year: evYear }));
         const sig = JSON.stringify(m);
@@ -596,13 +596,13 @@ export default function App() {
         localStorage.setItem(key, sig);
       } catch { /* 규칙이 아직이면 조용히 */ }
     }, 3000);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [evYear, phase, ad, flights, trips, stays, today, profile?.sample]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 다른 화면으로 가면 친구 전체 지도는 닫음
   useEffect(() => { setFrMap(false); }, [stack?.name, stack?.uid]);
 
-  if (phase === 'boot') return <div className="loading"><span className="spin" />불러오는 중…</div>;
+  if (phase === 'boot') return <div className="loading"><span className="spin" />{t('common.loading')}</div>;
   if (phase === 'error') return <div className="loading"><p>{bootErr}</p></div>;
   if (phase === 'login') {
     return (
@@ -614,9 +614,9 @@ export default function App() {
             <circle cx="10" cy="40" r="4" fill="var(--panel)" stroke="var(--ink)" strokeWidth="3" />
             <circle cx="54" cy="40" r="4" fill="var(--panel)" stroke="var(--ink)" strokeWidth="3" />
           </svg>
-          <h1>티어 트래커</h1>
-          <p>대한항공 스카이패스, 알래스카 Atmos부터 아코르 ALL까지<br />항공·호텔 등급을 지갑처럼 한곳에. 비행·숙박마다 쌓이는 진행률을 한눈에.</p>
-          {sessionStorage.getItem(INVITE_KEY) && <div className="notice info" style={{ textAlign: 'left' }}>친구 초대 링크로 들어왔어요. <b>Google로 로그인</b>하면 바로 친구가 돼요.</div>}
+          <h1>{t('app.name')}</h1>
+          <p>{t('login.tagline').split('\n').map((x, i) => <span key={i}>{i ? <br /> : null}{x}</span>)}</p>
+          {sessionStorage.getItem(INVITE_KEY) && <div className="notice info" style={{ textAlign: 'left' }}>{t('login.invited', { b: '\u0000' }).split('\u0000').map((x, i) => <span key={i}>{i ? <b>{t('login.invitedB')}</b> : null}{x}</span>)}</div>}
           <button
             className="gbtn"
             onClick={async () => {
@@ -625,11 +625,11 @@ export default function App() {
                 setPhase('boot');
                 loadFrom(ad);
               } catch (e) {
-                say(e?.code === 'auth/popup-closed-by-user' ? '로그인을 취소했어요' : '로그인하지 못했어요');
+                say(e?.code === 'auth/popup-closed-by-user' ? t('login.cancelled') : t('login.failed'));
               }
             }}
           >
-            <GoogleG />Google 계정으로 계속하기
+            <GoogleG />{t('login.google')}
           </button>
           <button
             className="btn ghost"
@@ -639,9 +639,9 @@ export default function App() {
               loadFrom(g);
             }}
           >
-            로그인 없이 써 보기
+            {t('login.guest')}
           </button>
-          <p className="help">대한항공과 관계없는 개인 기록용 서비스예요. 로그인하면 항공편과 설정이 계정에 저장돼 어느 기기에서나 이어서 볼 수 있어요.</p>
+          <p className="help">{t('login.note')}</p>
         </div>
         {toast && <div className="toast">{toast}</div>}
       </div>
@@ -658,11 +658,11 @@ export default function App() {
   const onMap = mobile && tab === 'map' && !view;
   const avatar = <Avatar user={ad?.user} name={profile?.name} onClick={() => setStack({ name: 'wallet' })} />;
   const yirBanner = evYear && !profile?.sample ? (
-    <button className="banner yir-banner" onClick={() => setStack({ name: 'yir' })}><Icon name="trophy" size={16} /><span><b>{evYear} 올해의 마일런</b>이 열렸어요 · 12월 한정</span><Icon name="chev" size={16} style={{ marginLeft: 'auto' }} /></button>
+    <button className="banner yir-banner" onClick={() => setStack({ name: 'yir' })}><Icon name="trophy" size={16} /><span><b>{t('yir.bannerB', { y: evYear })}</b>{t('yir.bannerRest')}</span><Icon name="chev" size={16} style={{ marginLeft: 'auto' }} /></button>
   ) : null;
   const banner0 =
     profile?.sample ? (
-      <div className="banner"><Icon name="info" size={16} />예시 데이터를 보고 있어요.<button className="link" style={{ marginLeft: 'auto' }} onClick={clearSample}>지우고 시작</button></div>
+      <div className="banner"><Icon name="info" size={16} />{t('sample.banner')}<button className="link" style={{ marginLeft: 'auto' }} onClick={clearSample}>{t('sample.clear')}</button></div>
     ) : ad?.mode === 'local' ? (
       <div className="banner"><Icon name="cloud" size={16} />{ad.note}</div>
     ) : null;
@@ -676,7 +676,7 @@ export default function App() {
       <Settings
         key={view.setup ? 'setup' : 'settings'}
         profile={profile || (setupPick ? { ...emptyProfile(setupPick.name), name: setupPick.name } : null)}
-        setupTitle={view.setup ? '대한항공 스카이패스 설정' : ''}
+        setupTitle={view.setup ? t('ke.setupTitle') : ''}
         user={ad?.user}
         mode={ad?.mode}
         note={ad?.note}
@@ -688,11 +688,11 @@ export default function App() {
           setSetupPick(null);
           if (rest.length) {
             setStack({ name: 'tieradd', program: rest[0], queue: rest.slice(1) });
-            say(`스카이패스 설정 완료! 이어서 ${{ AS: '알래스카', ALL: '아코르' }[rest[0]]}를 설정해요`);
+            say(t('wallet.setupDoneNext', { a: t('prog.KE'), b: t(`prog.${rest[0]}`) }));
             return;
           }
           setStack(null);
-          say(view.setup ? '설정 완료! 항공편을 추가해 보세요' : '저장했어요');
+          say(view.setup ? t('ke.setupDone') : t('common.saved'));
         }}
         onClose={() => (view.setup ? setSetupPick(null) : setStack(null))}
         onSample={loadSample}
@@ -733,8 +733,8 @@ export default function App() {
         onSettings={() => setStack({ name: 'settings' })}
         onEditProgram={(id) => setStack({ name: 'tieradd', program: id, from: 'wallet' })}
         onFriends={social ? () => { loadFriends(true); setStack({ name: 'friends' }); } : null}
-        onReorder={(w) => { setWallet(() => w); say('지갑 순서를 바꿨어요'); }}
-        onRename={(name) => { setState((s) => ({ ...s, profile: { ...s.profile, name } })); say('이름을 바꿨어요'); }}
+        onReorder={(w) => { setWallet(() => w); say(t('wallet.reordered')); }}
+        onRename={(name) => { setState((s) => ({ ...s, profile: { ...s.profile, name } })); say(t('wallet.renamed')); }}
         onClose={() => setStack(null)}
       />
     );
@@ -777,7 +777,7 @@ export default function App() {
     content = <FriendsView ctx={ctx} social={!!social} err={friendsErr} invite={profile?.invite} onOpen={(uid) => setStack({ name: 'friend', uid })} onRemove={removeFriend} onReset={resetInvite} onRefresh={() => loadFriends(true)} onClose={() => setStack(null)} say={say} />;
   } else if (view?.name === 'friend') {
     const fr = friends.find((x) => x.uid === view.uid);
-    content = fr ? <FriendView fr={fr} ctx={ctx} mobile={mobile} onMap={() => { setFrSel(null); setFrMap(true); }} onRemove={() => removeFriend(fr.uid)} onBack={() => setStack({ name: 'friends' })} /> : <div className="empty"><p>친구를 찾을 수 없어요.</p><button className="btn" onClick={() => setStack({ name: 'friends' })}>돌아가기</button></div>;
+    content = fr ? <FriendView fr={fr} ctx={ctx} mobile={mobile} onMap={() => { setFrSel(null); setFrMap(true); }} onRemove={() => removeFriend(fr.uid)} onBack={() => setStack({ name: 'friends' })} /> : <div className="empty"><p>{t('fr.notFound')}</p><button className="btn" onClick={() => setStack({ name: 'friends' })}>{t('common.back')}</button></div>;
   } else if (view?.name === 'aircraft') {
     content = <AircraftView ctx={ctx} onOpen={(id) => { setSel(id); setStack({ name: 'detail', id, back: 'aircraft' }); }} onClose={() => setStack(null)} onFriend={(uid) => setStack({ name: 'friend', uid })} />;
   } else if (view?.name === 'import') {
@@ -804,7 +804,7 @@ export default function App() {
     content = f ? (
       <DetailView key={f.id} f={f} ctx={ctx} mobile={mobile} onClose={view.back ? () => setStack({ name: view.back, id: view.backId }) : close} onEdit={() => editTrip(f)} onDelete={deleteFlight} onOpen={open} />
     ) : (
-      <div className="empty"><p>항공편을 찾을 수 없어요.</p><button className="btn" onClick={close}>돌아가기</button></div>
+      <div className="empty"><p>{t('fl.notFound')}</p><button className="btn" onClick={close}>{t('common.back')}</button></div>
     );
   } else if (tab === 'tier') {
     const wl = walletOf(profile);
@@ -813,7 +813,7 @@ export default function App() {
     const cur = wl.find((w) => w.program === tierProg)?.program || wl[0]?.program;
     const head = (
       <>
-        <Head title="등급 현황" right={avatar} />
+        <Head title={t('tab.tierLong')} right={avatar} />
         {wl.length > 0 && <ProgSwitch list={wl} value={cur} onChange={(id) => { setTierProg(id); scrollRef.current?.scrollTo?.(0, 0); }} onEdit={() => (cur === 'KE' ? setStack({ name: 'settings' }) : setStack({ name: 'tieradd', program: cur }))} />}
       </>
     );
@@ -837,7 +837,7 @@ export default function App() {
           ctx={ctx}
           head={head}
           footer={<FriendsSection ctx={ctx} box={friendsBox} />}
-          onSetMethod={(m) => { patchProg('AS', { method: m }); say('적립 방식을 바꿨어요. 2027년 이후 항공편에 적용돼요'); }}
+          onSetMethod={(m) => { patchProg('AS', { method: m }); say(t('as.methodChanged')); }}
           onRewards={(yr, sp, ids) => patchProg('AS', (x) => ({ rewards: { ...(x.rewards || {}), [yr]: { ...(x.rewards?.[yr] || {}), [sp]: ids } } }))}
           onOpen={open}
         />
@@ -845,7 +845,7 @@ export default function App() {
     } else if (cur === 'KE') {
     content = <TierView ctx={ctx} goals={goals} stats={stats} head={head} onSettings={() => setStack({ name: 'settings' })} friendsBox={friendsBox} />;
     } else {
-      content = <>{head}<div className="empty"><p>지갑에 등급이 없어요.</p><button className="btn primary" onClick={() => setStack({ name: 'wallet' })}>지갑 열기</button></div><FriendsSection ctx={ctx} box={friendsBox} /></>;
+      content = <>{head}<div className="empty"><p>{t('wallet.empty')}</p><button className="btn primary" onClick={() => setStack({ name: 'wallet' })}>{t('wallet.open')}</button></div><FriendsSection ctx={ctx} box={friendsBox} /></>;
     }
   } else if (view?.name === 'yir' && evYear) {
     content = (
@@ -855,8 +855,8 @@ export default function App() {
         head={
           <div className="dhead">
             <span className="mark" style={{ background: 'linear-gradient(135deg,#f5c34b,#e0962b)', color: '#3b2a00' }}><Icon name="trophy" size={17} /></span>
-            <div><div className="k">12월 한정</div><h2>{evYear} 올해의 마일런</h2></div>
-            <button className="icon-btn" onClick={() => setStack(null)} aria-label="닫기"><Icon name="close" size={18} /></button>
+            <div><div className="k">{t('common.limited12')}</div><h2>{t('yir.bannerB', { y: evYear })}</h2></div>
+            <button className="icon-btn" onClick={() => setStack(null)} aria-label={t('common.close')}><Icon name="close" size={18} /></button>
           </div>
         }
         board={ad?.yir && ad?.user ? ad.yir : null}
@@ -887,7 +887,7 @@ export default function App() {
         setPicking={setPicking}
         onGroup={groupPicked}
         banner={banner}
-        head={<Head title="내 항공편" right={avatar} />}
+        head={<Head title={t('tab.flightsLong')} right={avatar} />}
       />
     );
   }
@@ -949,26 +949,26 @@ export default function App() {
             fitKey={frOnMap ? `fr:${frOnMap.uid}:${frFull ? 1 : 0}` : `${alliance}:${mapWhen}:${mapFlights.length}:${mapStays.length}`}
           />
           {!frOnMap && (flights.length > 0 || stays.length > 0) && (
-            <div className="map-when" role="group" aria-label="지도에 보일 여정">
-              {[['all', '전체'], ['past', '다녀온 곳'], ['next', '갈 곳']].map(([k, t]) => (
-                <button key={k} type="button" className={mapWhen === k ? 'on' : ''} aria-pressed={mapWhen === k} onClick={() => setMapWhen(k)}>{t}</button>
+            <div className="map-when" role="group" aria-label={t('map.when')}>
+              {[['all', t('map.all')], ['past', t('map.past')], ['next', t('map.next')]].map(([k, lb]) => (
+                <button key={k} type="button" className={mapWhen === k ? 'on' : ''} aria-pressed={mapWhen === k} onClick={() => setMapWhen(k)}>{lb}</button>
               ))}
             </div>
           )}
           {frOnMap && (!mobile || frFull) && (
             <div className="map-who">
-              {frFull && <button className="map-back" onClick={() => setFrMap(false)} aria-label="친구 화면으로"><Icon name="back" size={16} /></button>}
-              <span><b>{frOnMap.name || '친구'}</b>님의 다가오는 항공편 {frFlights.length}편</span>
+              {frFull && <button className="map-back" onClick={() => setFrMap(false)} aria-label={t('map.toFriend')}><Icon name="back" size={16} /></button>}
+              <span>{t('map.friendUpcoming', { name: frOnMap.name || t('common.friend'), n: frFlights.length })}</span>
             </div>
           )}
           <div className="map-ctrls" style={mobile ? { top: 'calc(14px + env(safe-area-inset-top))' } : null}>
-            <button onClick={() => document.querySelector('#map .globe').__globe?.zoom(1.6)} aria-label="확대"><Icon name="plus" size={18} /></button>
-            <button onClick={() => document.querySelector('#map .globe').__globe?.zoom(1 / 1.6)} aria-label="축소"><Icon name="minus" size={18} /></button>
-            <button onClick={() => { setSel(null); document.querySelector('#map .globe').__globe?.fit(); }} aria-label="전체 노선 보기"><Icon name="fit" size={18} /></button>
+            <button onClick={() => document.querySelector('#map .globe').__globe?.zoom(1.6)} aria-label={t('common.zoomIn')}><Icon name="plus" size={18} /></button>
+            <button onClick={() => document.querySelector('#map .globe').__globe?.zoom(1 / 1.6)} aria-label={t('common.zoomOut')}><Icon name="minus" size={18} /></button>
+            <button onClick={() => { setSel(null); document.querySelector('#map .globe').__globe?.fit(); }} aria-label={t('map.fit')}><Icon name="fit" size={18} /></button>
           </div>
         </div>
       )}
-      <aside className="panel" aria-label="항공편 패널">
+      <aside className="panel" aria-label={t('map.panel')}>
         <div className={`scroll ${view ? 'no-tabs' : ''}`} ref={scrollRef}>{content}</div>
         {!mobile && tabbar}
       </aside>
@@ -985,23 +985,23 @@ export default function App() {
       {onMap && selItem && <MapStrip items={mapItems} ctx={ctx} selId={selItem.id} onSel={setSel} onOpen={(x) => (x.f ? open(x.f.id) : setStack({ name: 'stay', id: x.s.id }))} />}
       {onMap && (flights.length > 0 || stays.length > 0) && !mapItems.length && (
         <div className="map-card" style={{ padding: 16 }}>
-          <p style={{ margin: 0 }} className="muted">{mapWhen === 'past' ? '아직 다녀온 여정이 없어요.' : mapWhen === 'next' ? '앞으로 갈 여정이 없어요.' : '이 칩에 해당하는 여정이 없어요.'}</p>
+          <p style={{ margin: 0 }} className="muted">{mapWhen === 'past' ? t('map.noPast') : mapWhen === 'next' ? t('map.noNext') : t('map.noChip')}</p>
         </div>
       )}
       {onMap && !flights.length && !stays.length && (
         <div className="map-card" style={{ padding: 16 }}>
-          <p style={{ margin: 0 }} className="muted">항공편을 추가하면 노선이 지구본에 그려져요.</p>
+          <p style={{ margin: 0 }} className="muted">{t('map.emptyHint')}</p>
         </div>
       )}
       {newVer && (
         <div className="update-bar" role="status">
-          새 버전이 나왔어요
-          <button onClick={() => location.reload()}>새로고침</button>
+          {t('update.ready')}
+          <button onClick={() => location.reload()}>{t('update.reload')}</button>
         </div>
       )}
       {toast && (
         <div className="toast" role="status">
-          {typeof toast === 'string' ? toast : <>{toast.text}<button className="toast-undo" onClick={toast.undo}>되돌리기</button></>}
+          {typeof toast === 'string' ? toast : <>{toast.text}<button className="toast-undo" onClick={toast.undo}>{t('common.undo')}</button></>}
         </div>
       )}
     </div>

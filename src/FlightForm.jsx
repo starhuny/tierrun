@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AIRLINES, AIRLINE, CREDIT, CABINS, CABIN, cabinFromClass, AIRLINE_GROUPS } from './skypass.js';
 import { defaultProgram, hasProgram, progEntry, walletOf, PROGRAMS } from './wallet.js';
 import { spFor, methodFor, METHODS, METHOD, CATS, CAT, asCategory, isOwn, isOneworld, METHOD_FROM_YEAR, LEGACY } from './alaska.js';
-import { findAirport } from './airports.js';
+import { findAirport, cityName } from './airports.js';
 import { baseMilesFor, defaultCredit, keClassRate, earnedMiles, flightPoints, fmtNum, fmtWon, uid, SOURCE_LABEL, gcMiles } from './core.js';
 import { aiFill } from './ai.js';
 import { lookupFlight, LOOKUP_SOURCE, fetchTimes, fetchSharedTimes, nearTime, timesInText } from './lookup.js';
@@ -313,7 +313,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
       const got = [dep && `출발 ${dep}`, arr && `도착 ${arr}`].filter(Boolean).join(' · ');
       const bySched = !!(r?.dep || r?.arr), byRec = !!((dep && !r?.dep) || (arr && !r?.arr));
       const src = bySched && byRec ? '운항 스케줄과 기록된 시각으로' : bySched ? '운항 스케줄로' : '기록된 시각으로';
-      const miss = !dep ? `${findAirport(s.from)?.city || s.from} 출발` : !arr ? `${findAirport(s.to)?.city || s.to} 도착` : '';
+      const miss = !dep ? `${cityName(findAirport(s.from)) || s.from} 출발` : !arr ? `${cityName(findAirport(s.to)) || s.to} 도착` : '';
       setTm(`${src} ${got}을 채웠어요.${byRec ? ' 다르면 고쳐 주세요.' : ''}${miss ? ` ${miss} 시각은 아직 자료가 없어요. 직접 넣어 두면 다음부터 자동으로 채워져요.` : ''}`);
     }, 400);
     return () => { live = false; clearTimeout(t); };
@@ -321,7 +321,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
 
   const applyLeg = (leg, source) => {
     onChange({ from: leg.from, to: leg.to });
-    const name = (c) => findAirport(c)?.city || c;
+    const name = (c) => cityName(findAirport(c)) || c;
     const unknown = [leg.from, leg.to].filter((c) => !findAirport(c));
     setLk({ ok: true, source, text: `${name(leg.from)} → ${name(leg.to)} 채웠어요.${source === 'ai' ? ' AI 추정이라 맞는지 확인해 주세요.' : ''}${unknown.length ? ` ${unknown.join('·')}은 공항 목록에 없어 구간 마일을 직접 넣어야 해요.` : ''}` });
   };

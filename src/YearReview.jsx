@@ -1,11 +1,11 @@
 // 올해의 마일런 (12월 한정): 나의 한 해 + 부문별 1등
 import { useEffect, useMemo, useState } from 'react';
 import { yearReview, boardMetrics, leaders, CATEGORIES, CPM_MIN_MILES } from './yearReview.js';
-import { findAirport } from './airports.js';
+import { findAirport, cityName } from './airports.js';
 import { fmtNum, fmtWon } from './core.js';
 import { Icon, AirlineMark } from './ui.jsx';
 
-const city = (c) => findAirport(c)?.city || c;
+const city = (c) => cityName(findAirport(c)) || c;
 const won1 = (v) => (v == null ? '–' : `₩${v >= 100 ? fmtNum(v) : (Math.round(v * 10) / 10).toLocaleString('ko-KR')}`);
 export function fmtMetric(id, v) {
   if (v == null) return '–';

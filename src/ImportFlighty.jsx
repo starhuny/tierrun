@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { readFlighty, GROUP_LABEL } from './flighty.js';
 import { earnedMiles, fmtDate, fmtNum, fmtDot, baselineDate, BASE_KEYS } from './core.js';
 import { TIER } from './skypass.js';
-import { findAirport } from './airports.js';
+import { findAirport, cityName } from './airports.js';
 import { Icon, AirlineMark } from './ui.jsx';
 import { flightSP } from './alaska.js';
 
@@ -205,7 +205,7 @@ export default function ImportFlighty({ ctx, onImport, onClose, onSettings }) {
                     <span className="ck">{on && <Icon name="check" size={12} stroke={3} />}</span>
                     <AirlineMark code={f.airline} size="sm" />
                     <span className="mid">
-                      <span className="t">{findAirport(f.from)?.city || f.from} → {findAirport(f.to)?.city || f.to}</span>
+                      <span className="t">{cityName(findAirport(f.from)) || f.from} → {cityName(findAirport(f.to)) || f.to}</span>
                       <span className="s num">{f.airline} {f.flightNo} · {fmtDate(f.date, { weekday: false })}{f.aircraft ? ` · ${f.aircraft}` : ''}</span>
                     </span>
                     <span className="mi num">{f.program === 'AS' ? `+${fmtNum(flightSP(f, ctx.asProg).sp)} SP` : f.baseMiles != null ? `+${fmtNum(earnedMiles(f))}` : '–'}</span>

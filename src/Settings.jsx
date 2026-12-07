@@ -106,8 +106,8 @@ export default function Settings({ profile, user, mode, note, isSetup, setupTitl
         <div className="field">
           <span>현재 등급</span>
           <div className="tierpick">
-            {TIERS.map((t) => (
-              <button key={t.id} type="button" className={p.tier === t.id ? 'on' : ''} style={{ background: t.bg, color: t.ink }} onClick={() => set({ tier: t.id })} aria-pressed={p.tier === t.id}>{t.name}</button>
+            {TIERS.map((x) => (
+              <button key={x.id} type="button" className={p.tier === x.id ? 'on' : ''} style={{ background: x.bg, color: x.ink }} onClick={() => set({ tier: x.id })} aria-pressed={p.tier === x.id}>{x.name}</button>
             ))}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { FIREBASE_CONFIG } from './firebaseConfig.js';
 
 // 저장소 어댑터
@@ -8,10 +9,10 @@ export const EMPTY_STATE = { profile: null, flights: [], trips: {}, stays: [] };
 const LS_KEY = 'tierrun:v1';
 const clean = (s) => JSON.parse(JSON.stringify({ profile: s.profile ?? null, flights: s.flights ?? [], trips: s.trips ?? {}, stays: s.stays ?? [] }));
 
-function localAdapter(note) {
+function localAdapter(noteKey) {
   return {
     mode: 'local',
-    note,
+    get note() { return t(noteKey); },
     user: null,
     async load() {
       try {
@@ -55,7 +56,7 @@ async function artifactAdapter() {
     user: { id, name: me?.name || '', photo: '' },
     async load() {
       const snap = await withTimeout(ref.get(), 10000);
-      if (!snap) throw new Error('저장소에 연결하지 못했어요. 잠시 후 다시 열어 주세요.');
+      if (!snap) throw new Error(t('store.connectFail'));
       const d = snap.exists ? snap.data() : null;
       const st = d?.json ? JSON.parse(d.json) : d;
       last = st ? JSON.stringify(clean(st)) : '';
@@ -185,9 +186,9 @@ async function firebaseAdapter(cfg) {
       return Promise.all(ids.map(readPublic));
     },
     async join(token) {
-      if (!adapter.user) throw new Error('로그인이 필요해요.');
+      if (!adapter.user) throw new Error(t('store.needLogin'));
       const inv = await fs.getDoc(fs.doc(store, 'invites', token));
-      if (!inv.exists()) throw new Error('초대 링크가 만료됐거나 잘못됐어요. 새 링크를 받아 주세요.');
+      if (!inv.exists()) throw new Error(t('store.inviteBad'));
       const other = inv.data().uid;
       if (other === adapter.user.id) return { self: true };
       const members = pairOf(adapter.user.id, other);
@@ -219,7 +220,7 @@ export async function initStore() {
         console.warn(e);
       }
     }
-    return localAdapter('로그인 정보가 없어 이 브라우저에만 저장하고 있어요.');
+    return localAdapter('store.noAuth');
   }
   // 2) 배포 버전: Firebase 설정이 있으면 구글 로그인
   if (import.meta.env.VITE_TARGET !== 'artifact') {
@@ -242,10 +243,10 @@ export async function initStore() {
       }
     }
   }
-  return localAdapter('로그인 없이 이 브라우저에만 저장하고 있어요.');
+  return localAdapter('store.guest');
 }
 
 export const GUEST_KEY = 'tierrun:guest';
 export function useLocalGuest() {
-  return localAdapter('로그인 없이 이 브라우저에만 저장하고 있어요.');
+  return localAdapter('store.guest');
 }

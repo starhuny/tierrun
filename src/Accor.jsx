@@ -3,14 +3,14 @@ import { loadCities, searchCities } from './cities.js';
 import { fetchHotels, filterHotels } from './hotels.js';
 import { detectBrand } from './brands.js';
 import { AC_BENEFITS, AC_EXTRAS, AC_BENEFITS_CHECKED } from './accorBenefits.js';
-import { findAirport } from './airports.js';
+import { findAirport, cityName } from './airports.js';
 import { fmtNum, fmtDate, fmtDot, fmtWon, daysBetween, todayISO, uid, addDays } from './core.js';
 import {
   AC_TIERS, AC_TIER, BRAND_GROUPS, DEFAULT_EUR, acSummary, pointsCost, acYear, remText, stayNights, stayPoints, stayDate, brandRate, bonusEvents, isV2, overlapStays, isZhStay, isBonusStay, bonusLabel, makeZhStay, makeBonusStay, ZH_NIGHTS,
 } from './accor.js';
 import { Icon, AirlineMark, Bar, Seg, NumInput, WonInput, DateInput, AirportInput, Ring, CardFace } from './ui.jsx';
 
-const city = (c) => findAirport(c)?.city || c || '';
+const city = (c) => cityName(findAirport(c)) || c || '';
 // 숙박 위치 이름 (새 형식: 도시 / 예전 형식: 공항 코드)
 export const stayPlace = (s) => s.cityName || city(s.city);
 

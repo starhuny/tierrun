@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { TIER, CABIN, AIRLINE } from './skypass.js';
 import { fmtDate, fmtDot, fmtNum, daysBetween } from './core.js';
-import { findAirport } from './airports.js';
+import { findAirport, cityName } from './airports.js';
 import { Icon, AirlineMark, Bar } from './ui.jsx';
 import { inviteLink, flightKey } from './social.js';
 import { aircraftTop } from './aircraft.js';
@@ -10,7 +10,7 @@ import { AC_TIER } from './accor.js';
 import { CardFace } from './Wallet.jsx';
 import Globe from './Globe.jsx';
 
-const city = (c) => findAirport(c)?.city || c || '?';
+const city = (c) => cityName(findAirport(c)) || c || '?';
 
 export function FriendFace({ fr, size = 40 }) {
   const n = (fr?.name || '').trim();

@@ -1,5 +1,6 @@
+import { t } from './i18n.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { findAirport } from './airports.js';
+import { findAirport, cityName } from './airports.js';
 import { AIRLINE, CREDIT, TIER, TIERS, CABIN } from './skypass.js';
 import {
   fmtDate, fmtDot, fmtNum, fmtWon, fmtWonShort, daysBetween, earnedMiles, flightPoints, flightCost, layover, fmtDuration,
@@ -17,19 +18,19 @@ import { AsStrip, ProgSwitch } from './Wallet.jsx';
 import { AcStrip, StayRow } from './Accor.jsx';
 import { stayDate, stayNights, stayPoints, acSummary, isBonusStay } from './accor.js';
 
-export const city = (c) => findAirport(c)?.city || c || '?';
+export const city = (c) => cityName(findAirport(c)) || c || '?';
 export const routeTitle = (f) => `${city(f.from)} → ${city(f.to)}`;
 
 function DDay({ f, today }) {
   const d = daysBetween(today, f.date);
-  if (d < 0) return <div className="dday"><span className="done"><Icon name="check" size={16} stroke={2.6} /></span><small>탑승 완료</small></div>;
-  if (d === 0) return <div className="dday today"><b>오늘</b></div>;
-  return <div className="dday"><b className="num">{d}</b><small>일 후</small></div>;
+  if (d < 0) return <div className="dday"><span className="done"><Icon name="check" size={16} stroke={2.6} /></span><small>{t('list.flown')}</small></div>;
+  if (d === 0) return <div className="dday today"><b>{t('list.today')}</b></div>;
+  return <div className="dday"><b className="num">{d}</b><small>{t('list.daysLeft', { n: d })}</small></div>;
 }
 
 export function CabinBadge({ f }) {
   const c = cabinOf(f);
-  return <span className={`badge cabin-${c}`}>{CABIN[c]?.name || '일반석'}</span>;
+  return <span className={`badge cabin-${c}`}>{CABIN[c]?.name || t('cabin.Y')}</span>;
 }
 
 export function FlightRow({ f, ctx, selected, onClick, pick }) {
@@ -45,7 +46,7 @@ export function FlightRow({ f, ctx, selected, onClick, pick }) {
       {pick === undefined ? <DDay f={f} today={today} /> : (
         <div className="dday">
           <span className={`pick-ck ${pick ? 'on' : ''}`}>{pick && <Icon name="check" size={16} stroke={3} />}</span>
-          <small>{daysBetween(today, f.date) < 0 ? '탑승 완료' : `${daysBetween(today, f.date)}일 후`}</small>
+          <small>{daysBetween(today, f.date) < 0 ? t('list.flown') : t('list.inDays', { n: daysBetween(today, f.date) })}</small>
         </div>
       )}
       <div>
@@ -63,17 +64,17 @@ export function FlightRow({ f, ctx, selected, onClick, pick }) {
           {f.program === 'AS' ? (
             <>
               <span className="chip"><b>+{fmtNum(flightSP(f, ctx.asProg).sp)}</b>SP</span>
-              <span className="badge cr-AS">알래스카</span>
+              <span className="badge cr-AS">{t('prog.AS')}</span>
             </>
-          ) : f.credit === 'NONE' ? <span className="badge gray">스카이패스 미반영</span> : <span className="chip"><b>+{fmtNum(e)}</b>마일</span>}
+          ) : f.credit === 'NONE' ? <span className="badge gray">{t('list.notCounted')}</span> : <span className="chip"><b>+{fmtNum(e)}</b>{t('list.milesUnit')}</span>}
           {p > 0 && <span className="chip"><b>+{p}</b>P</span>}
-          {f.program === 'AS' ? c != null && sp > 0 && <span className="chip"><b>{fmtWon(c / sp)}</b>/포인트</span> : c != null && e > 0 && <span className="chip"><b>{fmtWon(c / e)}</b>/마일</span>}
-          {!(+f.baseMiles > 0) && f.milesOverride == null && <span className="badge warn">거리 정보 없음</span>}
+          {f.program === 'AS' ? c != null && sp > 0 && <span className="chip"><b>{fmtWon(c / sp)}</b>{t('list.perPoint')}</span> : c != null && e > 0 && <span className="chip"><b>{fmtWon(c / e)}</b>{t('list.perMile')}</span>}
+          {!(+f.baseMiles > 0) && f.milesOverride == null && <span className="badge warn">{t('list.noDistance')}</span>}
           <CabinBadge f={f} />
           {f.aircraft && <span className="badge gray">{f.aircraft}</span>}
           {(f.credit === 'ST' || f.credit === 'OT') && <span className={`badge cr-${f.credit}`}>{CREDIT[f.credit].short}</span>}
-          {excluded && f.credit !== 'NONE' && <span className="badge gray">입력한 실적에 포함</span>}
-          {ctx.together?.get(f.id) && <span className="badge together"><Icon name="user" size={12} />{friendNames(ctx.together.get(f.id))} 같이 가요</span>}
+          {excluded && f.credit !== 'NONE' && <span className="badge gray">{t('list.inBaseline')}</span>}
+          {ctx.together?.get(f.id) && <span className="badge together"><Icon name="user" size={12} />{t('list.together', { names: friendNames(ctx.together.get(f.id)) })}</span>}
         </div>
       </div>
     </button>
@@ -127,7 +128,7 @@ export function MapStrip({ items, ctx, selId, onSel, onOpen }) {
         {list.map((x, i) => (
           <div key={x.id} className="map-slide">
             {x.render ? x.render() : x.f ? <FlightRow f={x.f} ctx={ctx} onClick={() => onOpen(x)} /> : <StayRow s={x.s} ctx={ctx} onClick={() => onOpen(x)} />}
-            {list.length > 1 && <span className="map-idx num" aria-label={`${list.length}개 중 ${i + 1}번째`}>{i + 1} / {list.length}</span>}
+            {list.length > 1 && <span className="map-idx num" aria-label={t('list.nOfM', { m: list.length, i: i + 1 })}>{i + 1} / {list.length}</span>}
           </div>
         ))}
       </div>
@@ -138,8 +139,8 @@ export function MapStrip({ items, ctx, selId, onSel, onOpen }) {
 function Gap({ prev, next }) {
   const l = layover(prev, next);
   if (!l) return null;
-  const txt = l.minutes != null ? fmtDuration(l.minutes) : l.days > 0 ? `${l.days}일` : '같은 날';
-  return <div className="gap">{city(prev.to)} <span>체류 {txt}</span></div>;
+  const txt = l.minutes != null ? fmtDuration(l.minutes) : l.days > 0 ? t('dur.days', { n: l.days }) : t('list.sameDay');
+  return <div className="gap">{city(prev.to)} <span>{t('list.stay', { t: txt })}</span></div>;
 }
 
 export function RowList({ list, ctx, selectedId, onOpen, onDelete, swipe, picking, onPick }) {
@@ -233,7 +234,7 @@ function SwipeRow({ id, swipe, onDelete, children }) {
   return (
     <div className={`swipe ${open || drag ? 'opening' : ''}`}>
       <button className="swipe-del" onClick={() => { swipe.setOpen(null); onDelete(id); }} tabIndex={open ? 0 : -1} aria-hidden={!open}>
-        <Icon name="trash" size={18} />삭제
+        <Icon name="trash" size={18} />{t('list.delete')}
       </button>
       <div
         className="swipe-front"
@@ -261,7 +262,7 @@ export function Head({ title, right }) {
 
 const pct1 = (x) => `${Math.floor(Math.min(1, x) * 1000) / 10}%`;
 // 예정 항공편까지 탄 뒤 남는 양 문구
-const remPlanText = (o, mi = true) => (o.doneWithPlan ? '달성' : [o.remMiPlan > 0 && mi ? `${fmtNum(o.remMiPlan)}마일` : null, o.remPtPlan > 0 ? `${fmtNum(o.remPtPlan)}포인트` : null].filter(Boolean).join(' · ') + ' 남음');
+const remPlanText = (o, mi = true) => (o.doneWithPlan ? t('rem.done') : t('rem.left', { x: [o.remMiPlan > 0 && mi ? t('rem.mi', { n: fmtNum(o.remMiPlan) }) : null, o.remPtPlan > 0 ? t('rem.pt', { n: fmtNum(o.remPtPlan) }) : null].filter(Boolean).join(' · ') }));
 
 /* ───────── 등급 요약 띠 ───────── */
 export function TierStrip({ goals, profile, onClick }) {
@@ -270,19 +271,19 @@ export function TierStrip({ goals, profile, onClick }) {
   if (!g) {
     return (
       <button className="strip" onClick={onClick}>
-        <div><div className="t">{tier.name}</div><div className="v">최고 등급이에요</div></div>
+        <div><div className="t">{tier.name}</div><div className="v">{t('strip.top')}</div></div>
       </button>
     );
   }
   const o = g.options[g.best];
   const mi = o.parts.some((x) => x.unit === 'mi');
   return (
-    <button className="strip" onClick={onClick} aria-label="등급 현황 보기">
+    <button className="strip" onClick={onClick} aria-label={t('strip.view')}>
       <div>
         <div className="t">{tier.name} → {TIER[g.target].name}</div>
         <div className="v num">
-          {g.done ? '달성했어요' : mi ? `${fmtNum(o.remMi)}마일 남음` : `${fmtNum(o.remPt)}포인트 남음`}
-          {!g.done && o.all > o.conf + 1e-9 && <small className="strip-plan"> · 예정 포함 {pct1(o.all)}</small>}
+          {g.done ? t('strip.done') : mi ? t('strip.remMi', { n: fmtNum(o.remMi) }) : t('strip.remPt', { n: fmtNum(o.remPt) })}
+          {!g.done && o.all > o.conf + 1e-9 && <small className="strip-plan">{t('strip.withPlan', { p: pct1(o.all) })}</small>}
         </div>
       </div>
       <div className="num" style={{ fontWeight: 800, fontSize: 18 }}>{Math.floor(o.conf * 100)}%</div>
@@ -303,7 +304,7 @@ export function TierCarousel({ ctx, goals, alliance, onProgram, onAddProgram }) 
       : w.program === 'ALL' ? <AcStrip key="ALL" prog={ctx.acProg || w} ctx={ctx} onClick={() => onProgram('ALL')} /> : null,
   ).filter(Boolean);
   if (!slides.length) {
-    const add = alliance === 'OW' ? ['AS', '원월드', '알래스카 티어를 지갑에 추가해 보세요'] : alliance === 'ST' ? ['KE', '스카이팀', '대한항공 스카이패스를 지갑에 추가해 보세요'] : alliance === 'HOTEL' ? ['ALL', '호텔', '아코르 ALL 티어를 지갑에 추가해 보세요'] : alliance === 'ALL' ? [null, '티어 지갑', '지갑에 항공사 등급을 추가해 보세요'] : null;
+    const add = alliance === 'OW' ? ['AS', t('alliance.OW'), t('strip.addOW')] : alliance === 'ST' ? ['KE', t('alliance.ST'), t('strip.addST')] : alliance === 'HOTEL' ? ['ALL', t('list.chipHotel'), t('strip.addHotel')] : alliance === 'ALL' ? [null, t('strip.wallet'), t('strip.addAny')] : null;
     slides.push(
       add ? (
         <button key="add" className="strip add" onClick={() => onAddProgram(add[0])}>
@@ -312,7 +313,7 @@ export function TierCarousel({ ctx, goals, alliance, onProgram, onAddProgram }) 
         </button>
       ) : (
         <div key="soon" className="strip add">
-          <div><div className="t">스타얼라이언스</div><div className="v" style={{ fontSize: 16 }}>터키항공 Miles&Smiles는 지원 예정이에요</div></div>
+          <div><div className="t">{t('alliance.SA')}</div><div className="v" style={{ fontSize: 16 }}>{t('strip.saSoon')}</div></div>
         </div>
       ),
     );
@@ -333,7 +334,7 @@ export function TierCarousel({ ctx, goals, alliance, onProgram, onAddProgram }) 
   );
 }
 
-const CHIPS = [['ALL', '전체'], ...ALLIANCES.map((a) => [a.id, a.short || a.name]), ['HOTEL', '호텔']];
+const CHIPS = () => [['ALL', t('list.chipAll')], ...ALLIANCES.map((a) => [a.id, a.short || a.name]), ['HOTEL', t('list.chipHotel')]];
 
 /* ───────── 항공편 목록 ───────── */
 export function FlightsView({ ctx, goals, selectedId, onOpen, onAdd, onSample, onFlighty, onDelete, onProgram, onAddProgram, onOpenStay, onAddStay, alliance = 'ALL', setAlliance, onAircraft, picking, setPicking, onGroup, head, banner }) {
@@ -348,7 +349,7 @@ export function FlightsView({ ctx, goals, selectedId, onOpen, onAdd, onSample, o
   const showStays = !picking && (alliance === 'ALL' || alliance === 'HOTEL');
   const stUp = showStays ? stays.filter((x) => stayDate(x) >= today).sort((a, b) => a.checkIn.localeCompare(b.checkIn)) : [];
   const stPast = showStays ? stays.filter((x) => stayDate(x) < today).sort((a, b) => b.checkIn.localeCompare(a.checkIn)) : [];
-  const chips = CHIPS.filter(([id]) => id !== 'HOTEL' || ctx.acProg || stays.length);
+  const chips = CHIPS().filter(([id]) => id !== 'HOTEL' || ctx.acProg || stays.length);
   const upcoming = sorted.filter((f) => f.date >= today);
   const past = sorted.filter((f) => f.date < today).reverse();
   return (
@@ -365,25 +366,25 @@ export function FlightsView({ ctx, goals, selectedId, onOpen, onAdd, onSample, o
             <circle cx="138" cy="58" r="5" fill="var(--panel)" stroke="var(--ink)" strokeWidth="2.5" />
             <g transform="translate(66 6) rotate(90 9 9)" fill="var(--ink)"><path d="M18 11.6v-1.5l-6-3.8V2.6a1.1 1.1 0 0 0-2.3 0v3.7l-6 3.8v1.5l6-1.9v3.8l-1.5 1.1v1.2l2.6-.8 2.6.8v-1.2l-1.4-1.1V9.7z" /></g>
           </svg>
-          <h2>첫 항공편을 추가해 보세요</h2>
-          <p>편명과 구간만 넣으면 적립 마일·상태포인트와 등급 진행률이 바로 계산돼요.</p>
-          <button className="btn primary" onClick={onAdd}><Icon name="plus" size={18} />항공편 추가</button>
-          {onFlighty && <button className="btn sky sm" onClick={onFlighty}>Flighty 기록 가져오기</button>}
-          <button className="btn ghost sm" onClick={onSample}>예시 데이터로 둘러보기</button>
+          <h2>{t('list.empty.title')}</h2>
+          <p>{t('list.empty.body')}</p>
+          <button className="btn primary" onClick={onAdd}><Icon name="plus" size={18} />{t('nav.addFlight')}</button>
+          {onFlighty && <button className="btn sky sm" onClick={onFlighty}>{t('list.importFlighty')}</button>}
+          <button className="btn ghost sm" onClick={onSample}>{t('list.trySample')}</button>
         </div>
       ) : (
         <>
           <div className="pick-head">
             {picking ? (
               <>
-                <span><b>여정으로 묶을 항공편</b>을 고르세요</span>
-                <button className="link" onClick={() => setPicking(null)}>취소</button>
+                <span>{t('list.pickTitle', { b: '\u0000' }).split('\u0000').map((x, i) => <span key={i}>{i ? <b>{t('list.pickTitleB')}</b> : null}{x}</span>)}</span>
+                <button className="link" onClick={() => setPicking(null)}>{t('list.cancel')}</button>
               </>
             ) : (
               <>
-                {setPicking && flights.length > 1 && <button className="btn sm sky" onClick={() => { setPicking(new Set()); setShowPast(true); }}><Icon name="list" size={15} />{setAlliance ? '여정으로 묶기' : '골라서 여정으로 묶기'}</button>}
+                {setPicking && flights.length > 1 && <button className="btn sm sky" onClick={() => { setPicking(new Set()); setShowPast(true); }}><Icon name="list" size={15} />{setAlliance ? t('list.group') : t('list.groupPick')}</button>}
                 {setAlliance && (
-                  <div className="achips" role="tablist" aria-label="얼라이언스">
+                  <div className="achips" role="tablist" aria-label={t('list.alliance')}>
                     {chips.map(([id, label]) => (
                       <button key={id} role="tab" aria-selected={alliance === id} className={alliance === id ? 'on' : ''} onClick={() => setAlliance(id)}>{label}</button>
                     ))}
@@ -394,8 +395,8 @@ export function FlightsView({ ctx, goals, selectedId, onOpen, onAdd, onSample, o
           </div>
           {(() => {
             const rp = { ctx, selectedId, onOpen, onDelete, swipe, picking, onPick: pickOne };
-            const what = alliance === 'HOTEL' ? '숙박' : stays.length && alliance === 'ALL' ? '일정' : '항공편';
-            const cnt = (f, st) => [f ? `${f}편` : '', st ? `숙박 ${st}` : ''].filter(Boolean).join(' · ') || '0';
+            const what = alliance === 'HOTEL' ? t('list.whatStay') : stays.length && alliance === 'ALL' ? t('list.whatPlan') : t('list.whatFlight');
+            const cnt = (f, st) => [f ? t('list.cntFlights', { n: f }) : '', st ? t('list.cntStays', { n: st }) : ''].filter(Boolean).join(' · ') || '0';
             const pastN = past.length + stPast.length;
             // 지난 것: 항공편·숙박을 합쳐 최근 4건만 먼저
             const merged = [...past.map((f) => ({ k: 'f', d: f.date, x: f })), ...stPast.map((x) => ({ k: 's', d: x.checkIn, x }))]
@@ -405,22 +406,22 @@ export function FlightsView({ ctx, goals, selectedId, onOpen, onAdd, onSample, o
             const pastS = shown.filter((m) => m.k === 's').map((m) => m.x);
             return (
               <>
-                <div className="section-h"><span>다가오는 {what}</span><span className="faint num">{cnt(upcoming.length, stUp.length)}</span></div>
-                {upcoming.length || stUp.length ? <MixedList list={upcoming} stays={stUp} rp={rp} onStay={onOpenStay} /> : <p className="pad muted" style={{ margin: '4px 20px 10px' }}>{alliance === 'ALL' ? '예정된 항공편이 없어요.' : alliance === 'HOTEL' ? '예정된 숙박이 없어요.' : `예정된 ${CHIPS.find((c) => c[0] === alliance)?.[1]} 항공편이 없어요.`}</p>}
-                {alliance === 'HOTEL' && onAddStay && <div className="pad" style={{ margin: '8px 0' }}><button className="btn ghost block" onClick={onAddStay}><Icon name="plus" size={17} />숙박 추가</button></div>}
+                <div className="section-h"><span>{t('list.upcoming', { what })}</span><span className="faint num">{cnt(upcoming.length, stUp.length)}</span></div>
+                {upcoming.length || stUp.length ? <MixedList list={upcoming} stays={stUp} rp={rp} onStay={onOpenStay} /> : <p className="pad muted" style={{ margin: '4px 20px 10px' }}>{alliance === 'ALL' ? t('list.noneFlights') : alliance === 'HOTEL' ? t('list.noneStays') : t('list.noneAlliance', { a: CHIPS().find((c) => c[0] === alliance)?.[1] })}</p>}
+                {alliance === 'HOTEL' && onAddStay && <div className="pad" style={{ margin: '8px 0' }}><button className="btn ghost block" onClick={onAddStay}><Icon name="plus" size={17} />{t('list.addStay')}</button></div>}
                 {pastN > 0 && (
                   <>
-                    <div className="section-h"><span>지난 {what}</span><span className="faint num">{cnt(past.length, stPast.length)}</span></div>
+                    <div className="section-h"><span>{t('list.past', { what })}</span><span className="faint num">{cnt(past.length, stPast.length)}</span></div>
                     <MixedList list={pastF} stays={pastS} rp={rp} onStay={onOpenStay} desc />
-                    {pastN > 4 && <button className="btn sm ghost more" onClick={() => setShowPast((v) => !v)}>{showPast ? '접기' : `지난 ${what} ${pastN - 4}건 더 보기`}</button>}
+                    {pastN > 4 && <button className="btn sm ghost more" onClick={() => setShowPast((v) => !v)}>{showPast ? t('list.collapse') : t('list.morePast', { what, n: pastN - 4 })}</button>}
                   </>
                 )}
               </>
             );
           })()}
-          {onDelete && !picking && <p className="help" style={{ margin: '14px 20px 0', textAlign: 'center' }}>항공편을 왼쪽으로 밀면 바로 삭제할 수 있어요.</p>}
+          {onDelete && !picking && <p className="help" style={{ margin: '14px 20px 0', textAlign: 'center' }}>{t('list.swipeHint')}</p>}
           {picking && <PickBar flights={sorted} picking={picking} setPicking={setPicking} onGroup={onGroup} />}
-          {onFlighty && <button className="link imp-link" onClick={onFlighty}>Flighty 기록 가져오기</button>}
+          {onFlighty && <button className="link imp-link" onClick={onFlighty}>{t('list.importFlighty')}</button>}
         </>
       )}
     </>
@@ -439,15 +440,15 @@ function PickBar({ flights, picking, setPicking, onGroup }) {
   return (
     <div className="pick-bar">
       <div className="pick-line num">
-        <span><b>{chosen.length}편</b> 선택{chosen.length ? ` · ${chosen.map((f) => f.from).concat(chosen[chosen.length - 1].to).join('→')}` : ''}</span>
-        {chosen.length > 0 && <button className="link" onClick={() => setPicking(new Set())}>모두 해제</button>}
+        <span><b>{t('list.cntFlights', { n: chosen.length })}</b> {t('pick.selected')}{chosen.length ? ` · ${chosen.map((f) => f.from).concat(chosen[chosen.length - 1].to).join('→')}` : ''}</span>
+        {chosen.length > 0 && <button className="link" onClick={() => setPicking(new Set())}>{t('pick.clear')}</button>}
       </div>
       {hint && (
         <button className="pick-hint num" onClick={() => setPicking((p) => new Set([...p, hint.id]))}>
-          <Icon name="plus" size={14} />{hint.to === chosen[0].from ? '돌아오는 편' : '이어지는 편'} 추가: {hint.airline} {hint.flightNo} · {fmtDate(hint.date, { weekday: false })} {hint.from}→{hint.to}
+          <Icon name="plus" size={14} />{t('pick.add', { what: hint.to === chosen[0].from ? t('pick.return') : t('pick.next') })}{hint.airline} {hint.flightNo} · {fmtDate(hint.date, { weekday: false })} {hint.from}→{hint.to}
         </button>
       )}
-      <button className="btn primary block" disabled={chosen.length < 2} onClick={onGroup}>{chosen.length < 2 ? '2편 이상 골라 주세요' : `${chosen.length}편을 여정으로 묶기`}</button>
+      <button className="btn primary block" disabled={chosen.length < 2} onClick={onGroup}>{chosen.length < 2 ? t('pick.need2') : t('pick.groupN', { n: chosen.length })}</button>
     </div>
   );
 }
@@ -727,7 +728,7 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
   const dleft = profile?.periodEnd ? daysBetween(today, profile.periodEnd) : null;
   const deadline = h?.deadline;
   const monthsLeft = deadline ? Math.max(1, daysBetween(today, deadline) / 30.44) : null;
-  const tierIdx = TIERS.findIndex((t) => t.id === tier.id);
+  const tierIdx = TIERS.findIndex((x) => x.id === tier.id);
   const R = goals.rules;
   const caps = ['가입', `${fmtNum(R.mcQualify.total / 1e4)}만 · ${R.mcQualify.points}P`, `2년 ${fmtNum(R.select.miles / 1e4)}만 · ${R.select.points}P`, `평생 ${fmtNum(R.premium.miles / 1e4)}만`, `평생 ${fmtNum(R.million.miles / 1e4)}만`];
   return (
@@ -745,18 +746,18 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
       </div>
 
       {(() => {
-        const t = profile?.tier || 'SKYPASS';
-        const later = (t === 'MC' || t === 'MCS') && profile?.periodStart > today;
+        const tr = profile?.tier || 'SKYPASS';
+        const later = (tr === 'MC' || tr === 'MCS') && profile?.periodStart > today;
         if (later) {
           return (
             <div className="notice info" style={{ margin: '12px 16px 0' }}>
-              {TIER[t].name} 실적은 등급 시작일 <b>{fmtDot(profile.periodStart)}</b>부터 쌓여요 (D-{daysBetween(today, profile.periodStart)}). 그 전에 탄 마일은 모닝캄 프리미엄·밀리언 마일러 평생 누적에만 들어가요.
+              {TIER[tr].name} 실적은 등급 시작일 <b>{fmtDot(profile.periodStart)}</b>부터 쌓여요 (D-{daysBetween(today, profile.periodStart)}). 그 전에 탄 마일은 모닝캄 프리미엄·밀리언 마일러 평생 누적에만 들어가요.
             </div>
           );
         }
-        const keys = t === 'MC' || t === 'MCS' ? ['perKE', 'perST', 'perOT', 'perPts'] : BASE_KEYS[t] || [];
+        const keys = tr === 'MC' || tr === 'MCS' ? ['perKE', 'perST', 'perOT', 'perPts'] : BASE_KEYS[tr] || [];
         if (!keys.length || keys.some((k) => +profile?.base?.[k] > 0)) return null;
-        const since = t === 'MC' || t === 'MCS' ? `등급 시작일${profile?.periodStart ? `(${fmtDot(profile.periodStart)})` : ''} 이후` : t === 'SKYPASS' ? '스카이패스 가입 후' : '지금까지';
+        const since = tr === 'MC' || tr === 'MCS' ? `등급 시작일${profile?.periodStart ? `(${fmtDot(profile.periodStart)})` : ''} 이후` : tr === 'SKYPASS' ? '스카이패스 가입 후' : '지금까지';
         return (
           <div className="notice" style={{ margin: '12px 16px 0' }}>
             실적 숫자를 0으로 두었어요. 앱에 추가한 항공편만 계산되니, {since} 탄 항공편을 <b>처음부터 빠짐없이</b> 추가해야 진행률이 정확해요.{' '}
@@ -808,8 +809,8 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
 
       <div className="section-h"><span>등급 사다리</span></div>
       <div className="ladder">
-        {TIERS.map((t, i) => (
-          <div key={t.id} className={`rung ${i === tierIdx ? 'on' : i < tierIdx ? 'got' : ''}`} style={{ background: t.bg, color: t.ink }}>{t.name}</div>
+        {TIERS.map((x, i) => (
+          <div key={x.id} className={`rung ${i === tierIdx ? 'on' : i < tierIdx ? 'got' : ''}`} style={{ background: x.bg, color: x.ink }}>{x.name}</div>
         ))}
       </div>
       <div className="ladder-cap num">{caps.map((c) => <span key={c}>{c}</span>)}</div>
@@ -844,8 +845,8 @@ export function CostView({ ctx, goals, stats: keStats, asStats, avatar, onOpen, 
   // 다음 등급까지 남은 양 (예정 항공편 이후)
   const left = isAS ? (() => {
     // 예정 항공편까지 다 탄 뒤의 다음 목표 (지금 등급에 못 미치면 유지, 넘으면 그 위 등급)
-    const t = asS.all < asS.held.sp ? asS.held : nextTier(asS.all);
-    return t ? { name: `${asYr}년 ${t.sp <= asS.held.sp ? `${t.name} 유지` : t.name}`, rem: t.sp - asS.all } : null;
+    const nt = asS.all < asS.held.sp ? asS.held : nextTier(asS.all);
+    return nt ? { name: `${asYr}년 ${nt.sp <= asS.held.sp ? `${nt.name} 유지` : nt.name}`, rem: nt.sp - asS.all } : null;
   })() : (() => {
     const o = h ? h.options.find((x) => x.parts.every((p) => p.unit === 'mi')) : null;
     return o && !h.done ? { name: TIER[h.target].name, rem: o.remMiPlan } : null;
@@ -872,8 +873,8 @@ export function CostView({ ctx, goals, stats: keStats, asStats, avatar, onOpen, 
     const [ty, tm] = today.split('-').map(Number);
     const out = [];
     for (let d = -6; d <= 6; d++) {
-      const t = ty * 12 + (tm - 1) + d;
-      const y = Math.floor(t / 12), mo = (t % 12) + 1;
+      const mi = ty * 12 + (tm - 1) + d;
+      const y = Math.floor(mi / 12), mo = (mi % 12) + 1;
       const k = `${y}-${String(mo).padStart(2, '0')}`;
       out.push({ k, y, mo, now: d === 0, ...(m.get(k) || { c: 0, p: 0 }) });
     }

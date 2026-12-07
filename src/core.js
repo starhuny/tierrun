@@ -2,7 +2,7 @@ import { geoDistance } from 'd3-geo';
 import { findAirport } from './airports.js';
 import { KE_ROUTE_MILES, KE_CLASS_RATES, AIRLINE, DEFAULT_RULES, cabinFromClass } from './skypass.js';
 import { spFor, methodFor } from './alaska.js';
-import { getLang, locale, dateLabel } from './i18n.js';
+import { t, getLang, locale, dateLabel } from './i18n.js';
 
 /* ───────── 날짜·숫자 ───────── */
 export const pad = (n) => String(n).padStart(2, '0');
@@ -63,8 +63,8 @@ export const SOURCE_LABEL = { ke: '대한항공 공식 구간 마일', gc: '대�
 
 export function keClassRate(cls, from, to) {
   if (!cls) return null;
-  const t = isDomesticKR(from, to) ? KE_CLASS_RATES.dom : KE_CLASS_RATES.intl;
-  const r = t[String(cls).toUpperCase()];
+  const tbl = isDomesticKR(from, to) ? KE_CLASS_RATES.dom : KE_CLASS_RATES.intl;
+  const r = tbl[String(cls).toUpperCase()];
   return r == null ? null : r;
 }
 
@@ -154,9 +154,9 @@ export function layover(prev, next) {
 }
 export function fmtDuration(min) {
   const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = min % 60;
-  if (d) return `${d}일 ${h}시간`;
-  if (h) return m ? `${h}시간 ${m}분` : `${h}시간`;
-  return `${m}분`;
+  if (d) return t('dur.dh', { d, h });
+  if (h) return m ? t('dur.hm', { h, m }) : t('dur.h', { h });
+  return t('dur.m', { m });
 }
 
 /* ───────── 등급 계산 ───────── */

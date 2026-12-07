@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { TIER, AIRLINE } from './skypass.js';
-import { findAirport } from './airports.js';
+import { findAirport, cityName } from './airports.js';
 import { fmtNum, fmtDot, fmtDate, daysBetween, todayISO } from './core.js';
 import {
   AS_TIERS, AS_TIER, METHODS, METHOD, MILESTONES, CAT, METHOD_FROM_YEAR, EXAMPLES,
@@ -11,7 +11,7 @@ import { Icon, AirlineMark, Bar, Seg, NumInput, Ring, CardFace } from './ui.jsx'
 import { acFace } from './Accor.jsx';
 export { CardFace };
 
-const city = (c) => findAirport(c)?.city || c || '?';
+const city = (c) => cityName(findAirport(c)) || c || '?';
 const thisYear = (today) => +today.slice(0, 4);
 const man = (n) => (n % 10000 === 0 ? `${n / 10000}만` : `${(n / 10000).toFixed(1).replace(/\.0$/, '')}만`);
 
