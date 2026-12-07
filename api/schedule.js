@@ -107,6 +107,20 @@ export default async function handler(req, res) {
   }
   const key = process.env.DATA_GO_KR_KEY;
   if (!key) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
+  if (req.query.diag === '1') { // 임시 점검
+    const out = [];
+    for (const [name, url, q] of [['dep-air', ICN_DEP, { airport: to }], ['dep-all', ICN_DEP, {}], ['arr-air', ICN_ARR, { airport: from }]]) {
+      const u = new URL(url);
+      for (const [k, v] of Object.entries({ ...q, serviceKey: key, type: 'json', pageNo: '1', numOfRows: '5', lang: 'K' })) u.searchParams.set(k, v);
+      const t0 = Date.now();
+      try {
+        const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
+        const txt = await r.text();
+        out.push({ name, status: r.status, ms: Date.now() - t0, body: txt.replace(key, '***').slice(0, 400) });
+      } catch (e) { out.push({ name, ms: Date.now() - t0, err: String(e?.message || e) }); }
+    }
+    return res.status(200).json(out);
+  }
   const code = `${airline}${+no}`;
   try {
     let dep = '', arr = '', arrOffset = null;
