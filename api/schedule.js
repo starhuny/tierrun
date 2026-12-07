@@ -99,13 +99,14 @@ async function icn(code, date, dir, other, key) {
 }
 // 한국공항공사 국내선: 출발·도착 시각
 async function kacDom(code, date, from, to, key) {
-  const list = await items(KAC_DOM, { _type: 'json', schDate: ymd(date), schDeptCityCode: from, numOfRows: '500' }, key);
+  // numOfRows가 크면 빈 목록이 와서 100씩, 항공사·구간으로 좁혀 받음
+  const list = await items(KAC_DOM, { _type: 'json', schDate: ymd(date), schDeptCityCode: from, schArrvCityCode: to, schAirLine: code.slice(0, 2), numOfRows: '100' }, key);
   const row = list.find((r) => fno(cell(r, 'domesticNum')) === code && (!to || cell(r, 'arrivalcityCode').toUpperCase() === to) && operates(r, date, 'domesticStdate', 'domesticEddate', WD.map((d) => `domestic${d}`)));
   return row ? { dep: hhmm(cell(row, 'domesticStartTime')), arr: hhmm(cell(row, 'domesticArrivalTime')) } : null;
 }
 // 한국공항공사 국제선: 한국 공항 쪽 시각
 async function kacInt(code, date, home, dir, other, key) {
-  const q = { _type: 'json', schDate: ymd(date), [dir === 'dep' ? 'schDeptCityCode' : 'schArrvCityCode']: home, numOfRows: '500' };
+  const q = { _type: 'json', schDate: ymd(date), [dir === 'dep' ? 'schDeptCityCode' : 'schArrvCityCode']: home, schAirLine: code.slice(0, 2), numOfRows: '100' };
   const list = await items(KAC_INT, q, key);
   const want = dir === 'dep' ? /^(O|D|OUT|출발)$/i : /^(I|A|IN|도착)$/i;
   const row = list.find((r) => fno(cell(r, 'internationalNum')) === code && want.test(cell(r, 'internationalIoType')) && (!other || cell(r, 'cityCode').toUpperCase() === other) && operates(r, date, 'internationalStdate', 'internationalEddate', WD.map((d) => `international${d}`)));
@@ -127,19 +128,17 @@ export default async function handler(req, res) {
   if (req.query.diag === '1') { // 임시 점검
     const out = [];
     const vars = [
-      ['dom-cur', KAC_DOM, { _type: 'json', schDate: ymd(date), schDeptCityCode: from }],
-      ['dom-nodate', KAC_DOM, { _type: 'json', schDeptCityCode: from }],
-      ['dom-bare', KAC_DOM, {}],
-      ['dom-air', KAC_DOM, { schAirLine: airline, schFlightNum: `${airline}${no}` }],
-      ['root', 'https://apis.data.go.kr/B551178/flight-schedule', {}],
+      ['int-dep', KAC_INT, { _type: 'json', schDate: ymd(date), schDeptCityCode: from, schAirLine: airline, numOfRows: '100' }],
+      ['int-arr', KAC_INT, { _type: 'json', schDate: ymd(date), schArrvCityCode: to, schAirLine: airline, numOfRows: '100' }],
     ];
     for (const [name, url, q] of vars) {
       const u = new URL(url);
-      for (const [k, v] of Object.entries({ type: 'json', pageNo: '1', numOfRows: '3', ...q })) u.searchParams.set(k, v);
-      try { const txt = await page(u, key, url); out.push({ name, body: txt.slice(0, 700) }); } catch (e) { out.push({ name, err: String(e?.message || e) }); }
+      for (const [k, v] of Object.entries({ type: 'json', pageNo: '1', ...q })) u.searchParams.set(k, v);
+      try { const txt = await page(u, key, url); const j = JSON.parse(txt); const b = j?.response?.body || {}; const raw = b.items?.item || b.items || []; const l = Array.isArray(raw) ? raw : [raw]; out.push({ name, total: b.totalCount, fields: Object.keys(l[0] || {}), first: l[0], rows: l.slice(0, 30).map((r) => [r.internationalNum, r.internationalTime, r.internationalIoType, r.airportCode, r.cityCode].join(' ')) }); } catch (e) { out.push({ name, err: String(e?.message || e) }); }
     }
-    return res.status(200).json(key.reduce((m, k) => m.split(k).join('***'), JSON.stringify(out)));
+    return res.status(200).json(JSON.parse(key.reduce((m, k) => m.split(k).join('***'), JSON.stringify(out))));
   }
+
   try {
     let dep = '', arr = '', arrOffset = null;
     if (KAC.has(from) && KAC.has(to)) {
