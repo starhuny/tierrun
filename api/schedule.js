@@ -109,16 +109,11 @@ export default async function handler(req, res) {
   if (!key) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
   if (req.query.diag === '1') { // 임시 점검
     const out = [];
-    for (const [name, url, q] of [['dep-50', ICN_DEP, { airport: to, numOfRows: '50' }], ['dep-100', ICN_DEP, { airport: to, numOfRows: '100' }], ['dep-300', ICN_DEP, { airport: to, numOfRows: '300' }]]) {
-      const u = new URL(url);
-      for (const [k, v] of Object.entries({ serviceKey: key, type: 'json', pageNo: '1', numOfRows: '5', lang: 'K', ...q })) u.searchParams.set(k, v);
-      const t0 = Date.now();
-      try {
-        const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
-        const txt = await r.text();
-        out.push({ name, status: r.status, ms: Date.now() - t0, len: txt.length, n: (txt.match(/flightid/g) || []).length, ke: (txt.match(/"KE0?17"/g) || []).length, head: txt.slice(0, 60) });
-      } catch (e) { out.push({ name, ms: Date.now() - t0, err: String(e?.message || e) }); }
-    }
+    const code0 = `${airline}${+no}`;
+    let t0 = Date.now();
+    try { const l = await items(ICN_DEP, { numOfRows: '300', lang: 'K', airport: to }, key); out.push({ step: 'items', ms: Date.now() - t0, n: l.length, sample: l.filter((r) => /KE0*17$/.test(cell(r, 'flightid'))).map((r) => [cell(r, 'flightid'), cell(r, 'st'), cell(r, 'firstdate'), cell(r, 'lastdate'), cell(r, 'sunday')]) }); } catch (e) { out.push({ step: 'items', ms: Date.now() - t0, err: String(e?.message || e) }); }
+    t0 = Date.now();
+    try { out.push({ step: 'icn', ms: Date.now() - t0, r: await icn(code0, date, 'dep', to, key) }); } catch (e) { out.push({ step: 'icn', ms: Date.now() - t0, err: String(e?.message || e) }); }
     return res.status(200).json(out);
   }
   const code = `${airline}${+no}`;
