@@ -5,7 +5,7 @@ import { spFor, methodFor, METHODS, METHOD, CATS, CAT, asCategory, isOwn, isOnew
 import { findAirport } from './airports.js';
 import { baseMilesFor, defaultCredit, keClassRate, earnedMiles, flightPoints, fmtNum, fmtWon, uid, SOURCE_LABEL, gcMiles } from './core.js';
 import { aiFill } from './ai.js';
-import { lookupFlight, LOOKUP_SOURCE, fetchTimes, fetchSharedTimes } from './lookup.js';
+import { lookupFlight, LOOKUP_SOURCE, fetchTimes, fetchSharedTimes, nearTime, timesInText } from './lookup.js';
 import { AIRCRAFT_GROUPS, normAircraft, isKnownAircraft } from './aircraft.js';
 import { Icon, RateSlider, AirportInput, WonInput, NumInput, Seg, AirlineMark, DateInput } from './ui.jsx';
 
@@ -120,7 +120,12 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
       const r = await aiFill({ text: aiText.trim(), segments: aiText.trim() ? [] : cur, today });
       const list = Array.isArray(r?.segments) ? r.segments : [];
       if (!list.length) throw new Error('채울 수 있는 구간을 찾지 못했어요. 편명·날짜·구간을 조금 더 적어 주세요.');
-      const next = list.map((x, i) => {
+      // 시각은 글에 실제로 적힌 것만 받음 (AI가 짐작한 시각은 버림 → 운항 스케줄·기록으로 채움)
+      const said = timesInText(aiText);
+      const keep = (t) => (/^\d{2}:\d{2}$/.test(t || '') && said.has(t) ? t : '');
+      const next = list.map((x0, i) => {
+        const x = { ...x0, dep: keep(x0.dep), arr: keep(x0.arr) };
+        if (!x.arr) delete x.arrOffset;
         const prev = aiText.trim() ? null : segs[i];
         const code = String(x.airline || prev?.airline || 'KE').toUpperCase();
         let s = blank({
@@ -293,8 +298,10 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
     let live = true;
     const t = setTimeout(async () => {
       if (schedAir) setTm('운항 스케줄에서 시각을 찾는 중…');
-      const [r, sh] = await Promise.all([schedAir ? fetchTimes(s) : null, fetchSharedTimes(shared, s)]);
+      const [r, rec] = await Promise.all([schedAir ? fetchTimes(s) : null, fetchSharedTimes(shared, s)]);
       if (!live) return;
+      // 기록은 공항 스케줄과 같은 쪽 시각이 맞을 때만 씀 (스케줄이 바뀌었거나 잘못 들어간 기록은 거름)
+      const sh = rec && (r?.dep || r?.arr) && !((!r.dep || nearTime(r.dep, rec.dep)) && (!r.arr || nearTime(r.arr, rec.arr))) ? null : rec;
       const dep = r?.dep || sh?.dep || '';
       const arr = r?.arr || sh?.arr || '';
       const arrOffset = r?.arrOffset ?? sh?.arrOffset ?? null;

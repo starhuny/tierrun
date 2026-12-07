@@ -55,6 +55,7 @@ function buildPrompt({ text, segments, today }) {
 - credit: KE=대한항공 편명, ST=스카이팀 항공사, OT=스카이패스 적립 가능한 기타 제휴 항공사, NONE=적립 불가(저비용항공 등).
 - 항공사 참고: ${airlineList}
 - 모르는 값은 null. 지어내지 말 것. 편명만 있고 노선을 모르면 from/to를 null로 두고 note에 적기.
+- dep/arr(출발·도착 시각)는 입력 텍스트에 시각이 직접 적혀 있을 때만 채우기. 적혀 있지 않으면 반드시 null (스케줄을 짐작해서 넣지 말 것).
 - 왕복/다구간 항공권 총액이 보이면 totalPrice(원)에 넣기.
 
 출력 형식

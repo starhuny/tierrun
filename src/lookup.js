@@ -53,6 +53,29 @@ export function decodeTimes(v) {
   return { dep, arr, arrOffset: arr && o !== '' && o != null && !Number.isNaN(+o) ? +o : null, date: /^\d{8}$/.test(dt || '') ? `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6)}` : '' };
 }
 export const sharedTimes = (doc, from, to) => decodeTimes(doc?.tm?.[`${from}-${to}`]);
+// 두 시각이 15분 안쪽이면 같은 스케줄로 봄
+const toMin = (t) => (/^\d{2}:\d{2}$/.test(t || '') ? +t.slice(0, 2) * 60 + +t.slice(3) : null);
+export function nearTime(a, b, tol = 15) {
+  const x = toMin(a), y = toMin(b);
+  if (x == null || y == null) return false;
+  const d = Math.abs(x - y);
+  return Math.min(d, 1440 - d) <= tol;
+}
+// 글에 실제로 적힌 시각들 (HH:MM 24시간으로). AI가 지어낸 시각을 거르는 데 씀
+export function timesInText(text) {
+  const out = new Set();
+  const add = (h, m, ap) => {
+    h = +h; m = +m;
+    if (ap && /pm|오후/i.test(ap) && h < 12) h += 12;
+    if (ap && /am|오전/i.test(ap) && h === 12) h = 0;
+    if (h < 24 && m < 60) out.add(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+  };
+  const t = String(text || '');
+  for (const x of t.matchAll(/(오전|오후)\s*(\d{1,2})[:시]\s*(\d{2})/g)) add(x[2], x[3], x[1]);
+  for (const x of t.matchAll(/(\d{1,2}):(\d{2})\s*(am|pm)?/gi)) add(x[1], x[2], x[3]);
+  for (const x of t.matchAll(/(\d{1,2})시\s*(\d{1,2})분/g)) add(x[1], x[2]);
+  return out;
+}
 // 보탤 시각 고르기: list = [[ 'LAX-ICN', { v, date } ]]
 //  이미 더 최근 날짜로 저장돼 있으면 건너뛰고, 내 쪽에 없는 시각(예: 해외 출발)은 저장돼 있던 값을 살림
 export function timesToWrite(doc, list) {
