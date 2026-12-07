@@ -85,7 +85,7 @@ function Feedback({ user, flightCount, onSent }) {
   const [hp, setHp] = useState(''); // 봇용 숨은 칸
   const [state, setState] = useState('idle'); // idle | sending | sent | fallback | error
   const mailto = () => {
-    const sub = `[Tier Tracker ${t(`as2.fb.${kind}`)}]`;
+    const sub = `[Status Wallet ${t(`as2.fb.${kind}`)}]`;
     return `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(`${text}\n\n— ${getLang()} · ${navigator.userAgent}`)}`;
   };
   const send = async () => {

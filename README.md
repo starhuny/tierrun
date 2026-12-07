@@ -1,4 +1,4 @@
-# 티어런 (TierRun) — 대한항공 스카이패스 등급 트래커
+# Status Wallet (구 티어런) — 항공·호텔 등급 지갑
 
 모닝캄 · 모닝캄 셀렉트 · 모닝캄 프리미엄 · 밀리언 마일러 달성을 위한 마일런 기록 앱.
 React + Vite 웹앱이고, 구글 로그인(Firebase)과 AI 자동 채우기(Gemini 또는 Claude API)를 지원합니다.
@@ -49,7 +49,7 @@ Gemini 키는 Google AI Studio(https://aistudio.google.com/apikey)에서 발급�
 
 ```bash
 npm i @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android
-npx cap init 티어런 com.example.tierrun --web-dir dist
+npx cap init "Status Wallet" com.example.tierrun --web-dir dist
 npm run build && npx cap add ios && npx cap add android
 ```
 

@@ -2,7 +2,7 @@
 // 환경 변수: RESEND_API_KEY (필수), FEEDBACK_TO (받는 주소, 기본 bpplefly@gmail.com), FEEDBACK_FROM (선택)
 // 키가 없으면 503 → 앱이 메일 앱으로 보내기를 대신 보여 줌
 const TO = process.env.FEEDBACK_TO || 'bpplefly@gmail.com';
-const FROM = process.env.FEEDBACK_FROM || 'Tier Tracker <onboarding@resend.dev>';
+const FROM = process.env.FEEDBACK_FROM || 'Status Wallet <onboarding@resend.dev>';
 const KINDS = { bug: '버그', idea: '제안', other: '기타' };
 
 // 같은 IP에서 10분에 5번까지 (서버 인스턴스별, 대략적인 스팸 막기)
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
   const body = {
     from: FROM,
     to: [TO],
-    subject: `[티어 트래커 ${KINDS[kind]}] ${text.split('\n')[0].slice(0, 60)}`,
+    subject: `[Status Wallet ${KINDS[kind]}] ${text.split('\n')[0].slice(0, 60)}`,
     text: `${text}\n\n— 답장 받을 주소: ${email || '(없음)'}\n\n${meta}\n`,
     ...(isEmail(email) ? { reply_to: email } : {}),
   };
