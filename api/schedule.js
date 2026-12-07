@@ -75,7 +75,8 @@ async function items(url, query, key) {
 
 // 인천공항 정기 스케줄: 출발이면 인천 출발 시각, 도착이면 인천 도착 시각
 async function icn(code, date, dir, other, key) {
-  const list = await items(dir === 'dep' ? ICN_DEP : ICN_ARR, { numOfRows: '3000', lang: 'K' }, key);
+  // airport = 상대 공항으로 좁혀서 받음 (전체 스케줄은 너무 커서 시간 초과)
+  const list = await items(dir === 'dep' ? ICN_DEP : ICN_ARR, { numOfRows: '300', lang: 'K', ...(other ? { airport: other } : {}) }, key);
   const rows = list.filter((r) => fno(cell(r, 'flightid')) === code && operates(r, date, 'firstdate', 'lastdate', WD_ICN));
   const row = rows.find((r) => !other || cell(r, 'airportcode').toUpperCase() === other) || rows[0];
   return row ? { time: hhmm(cell(row, 'st')), other: cell(row, 'airportcode').toUpperCase() } : null;
