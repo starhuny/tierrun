@@ -109,10 +109,6 @@ export default async function handler(req, res) {
   const key = process.env.DATA_GO_KR_KEY;
   if (!key) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
   const code = `${airline}${+no}`;
-  if (req.query.diag === '1') { // 임시 점검
-    const l = await items(from === 'ICN' ? ICN_DEP : ICN_ARR, { numOfRows: '300', lang: 'K', airport: from === 'ICN' ? to : from }, key).catch((e) => [{ err: String(e?.message || e) }]);
-    return res.status(200).json(l.map((r) => r.err || `${cell(r, 'flightid')} ${cell(r, 'st')} ${cell(r, 'firstdate')}-${cell(r, 'lastdate')}`));
-  }
   try {
     let dep = '', arr = '', arrOffset = null;
     if (KAC.has(from) && KAC.has(to)) {
