@@ -34,6 +34,7 @@ import { flightSP } from './alaska.js';
 })();
 import Settings, { emptyProfile } from './Settings.jsx';
 import AppSettings from './AppSettings.jsx';
+import { KfTierAdd, KrisFlyerView } from './KrisFlyer.jsx';
 import { canAddToHome, localHint, setLocalHint } from './hints.js';
 import { FlightsView, DetailView, TierView, CostView, Head, MapStrip } from './views.jsx';
 import { Icon, Avatar } from './ui.jsx';
@@ -265,11 +266,12 @@ export default function App({ lang }) {
   };
 
   const asProg = progEntry(profile, 'AS');
+  const kfProg = progEntry(profile, 'SQ');
   const acRaw = progEntry(profile, 'ALL');
   const acProg = acRaw ? { ...acRaw, eur: effectiveEur(acRaw, fx, DEFAULT_EUR) } : null;
   const hotels = hotelsOn(profile);
   const stays = hotels ? state.stays || [] : [];
-  const ctx = { flights, trips, profile, today, user: ad?.user, together, friends, asProg, acProg, stays };
+  const ctx = { flights, trips, profile, today, user: ad?.user, together, friends, asProg, kfProg, acProg, stays };
   const [alliance, setAlliance] = useState('ALL');
   const [, setHintTick] = useState(0);
   const [setupPick, setSetupPick] = useState(null); // 처음 설정: { name, programs }
@@ -299,7 +301,7 @@ export default function App({ lang }) {
       return { ...s, profile: { ...base, wallet: next }, flights: s.flights.map((f) => (conv.has(f.id) ? { ...f, program: entry.program, credit: 'NONE' } : f)) };
     });
     setSetupPick(null);
-    const nm = ['AS', 'ALL'].includes(entry.program) ? t(`prog.${entry.program}`) : '';
+    const nm = ['AS', 'ALL'].includes(entry.program) ? t(`prog.${entry.program}`) : entry.program === 'SQ' ? t('p.SQ.short') : '';
     // 처음 설정에서 여러 개 골랐으면 다음 것으로
     if (queue.length) {
       setStack({ name: 'tieradd', program: queue[0], queue: queue.slice(1) });
@@ -309,7 +311,7 @@ export default function App({ lang }) {
     setTierProg(entry.program);
     setStack(null);
     setTab('tier');
-    say(isNew ? t('wallet.addedTier', { name: nm }) + (conv.size ? t('wallet.convertedOw', { n: conv.size }) : '') : t('common.saved'));
+    say(isNew ? t('wallet.addedTier', { name: nm }) + (conv.size ? t(entry.program === 'SQ' ? 'wallet.convertedSA' : 'wallet.convertedOw', { n: conv.size }) : '') : t('common.saved'));
   };
   const removeTier = (program) => {
     setState((s) => ({
@@ -807,6 +809,17 @@ export default function App({ lang }) {
         onCancel={() => setStack(view.back ? { name: view.back } : null)}
       />
     );
+  } else if (view?.name === 'tieradd' && view.program === 'SQ') {
+    content = (
+      <KfTierAdd
+        key="SQ"
+        entry={progEntry(profile, 'SQ')}
+        ctx={ctx}
+        onSave={(e, o) => saveTier(e, o, view.queue || [])}
+        onDelete={() => removeTier('SQ')}
+        onClose={() => (!profile ? setSetupPick(null) : setStack(progEntry(profile, 'SQ') && view.from !== 'wallet' ? null : { name: 'wallet' }))}
+      />
+    );
   } else if (view?.name === 'tieradd') {
     content = (
       <TierAddView
@@ -875,6 +888,8 @@ export default function App({ lang }) {
           onAddStay={() => setStack({ name: 'stay' })}
         />
       );
+    } else if (cur === 'SQ' && kfProg) {
+      content = <KrisFlyerView key="SQ" prog={kfProg} ctx={ctx} head={head} footer={<FriendsSection ctx={ctx} box={friendsBox} />} onOpen={open} />;
     } else if (cur === 'AS' && asProg) {
       content = (
         <AlaskaView

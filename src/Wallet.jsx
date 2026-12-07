@@ -10,6 +10,7 @@ import {
 import { PROGRAMS, PROGRAM_LIST, walletOf, allianceLabel, programList } from './wallet.js';
 import { Icon, AirlineMark, Bar, Seg, NumInput, Ring, CardFace } from './ui.jsx';
 import { acFace } from './Accor.jsx';
+import { kfFace } from './KrisFlyer.jsx';
 export { CardFace };
 
 const city = (c) => cityName(findAirport(c)) || c || '?';
@@ -42,6 +43,7 @@ function asFace(prog, flights, today) {
 export function faceFor(entry, ctx, goals) {
   if (entry.program === 'KE') return keFace(ctx.profile, goals);
   if (entry.program === 'AS') return asFace(entry, ctx.flights, ctx.today);
+  if (entry.program === 'SQ') return kfFace(entry, ctx.flights, ctx.today);
   if (entry.program === 'ALL') return acFace(ctx.acProg || entry, ctx.stays || [], ctx.today);
   return null;
 }
@@ -51,6 +53,7 @@ const PICK_DESC = {
   get KE() { return t('w.pick.KE'); },
   get AS() { return t('w.pick.AS'); },
   get ALL() { return t('w.pick.ALL'); },
+  get SQ() { return t('w.pick.SQ'); },
   get TK() { return t('w.pick.TK'); },
 };
 export function SetupStart({ user, onNext, onSample }) {

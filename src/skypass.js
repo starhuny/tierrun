@@ -185,6 +185,7 @@ export const AIRLINES = [
   { code: 'AI', name: '에어인디아', credit: 'NONE', alliance: 'SA', color: '#d3202f' },
   { code: 'SA', name: '남아프리카항공', credit: 'NONE', alliance: 'SA', color: '#003a70' },
   { code: 'AV', name: '아비앙카', credit: 'NONE', alliance: 'SA', color: '#d7182a' },
+  { code: 'TR', name: '스쿠트', credit: 'NONE', alliance: null, color: '#ffd200' },
   { code: 'CM', name: '코파항공', credit: 'NONE', alliance: 'SA', color: '#0b3b7a' },
   // 그 외
   { code: 'CZ', name: '중국남방항공', credit: 'OT', alliance: null, color: '#0b6db5' },

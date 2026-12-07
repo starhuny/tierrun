@@ -837,3 +837,7 @@ select.input { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .banner.a2hs svg { flex: none; margin-top: 2px; }
 .banner.a2hs b { font-weight: 800; }
 .banner.a2hs .icon-btn.xs { margin-left: auto; flex: none; width: 28px; height: 28px; min-height: 28px; background: transparent; color: inherit; }
+
+/* 크리스플라이어 */
+.badge.cr-SQ { background: light-dark(#e3e8f7, #1b2552); color: light-dark(#1d2f6f, #b9c6f5); }
+.tierpick.kf { grid-template-columns: repeat(3, minmax(0, 1fr)); }

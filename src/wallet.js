@@ -1,5 +1,5 @@
 // 티어 지갑: 사용자가 추가한 항공사 등급 프로그램 목록
-// profile.wallet = [{ program: 'KE' }, { program: 'AS', tier, sp, spDate, method, rewards }]
+// profile.wallet = [{ program: 'KE' }, { program: 'AS', tier, sp, spDate, method, rewards }, { program: 'SQ', tier, since, em, emDate, ground }]
 // - 대한항공(스카이패스) 설정은 예전처럼 profile 본문(tier, periodStart, base…)에 그대로 둠
 // - 항공편은 f.program 으로 어느 프로그램에 적립하는지 구분 (없으면 스카이패스)
 import { AIRLINE } from './skypass.js';
@@ -11,7 +11,7 @@ export const PROGRAMS = {
   ALL: { id: 'ALL', name: '아코르 ALL', short: '아코르', airline: 'ALL', alliance: 'HOTEL', hotel: true },
   JL: { id: 'JL', name: '일본항공 JAL 마일리지뱅크', short: 'JAL', airline: 'JL', alliance: 'OW', soon: true },
   CX: { id: 'CX', name: '캐세이퍼시픽 Cathay 멤버십', short: '캐세이', airline: 'CX', alliance: 'OW', soon: true },
-  SQ: { id: 'SQ', name: '싱가포르항공 크리스플라이어', short: '싱가포르항공', airline: 'SQ', alliance: 'SA', soon: true },
+  SQ: { id: 'SQ', name: '싱가포르항공 크리스플라이어', short: '싱가포르항공', airline: 'SQ', alliance: 'SA' },
   TK: { id: 'TK', name: '터키항공 Miles&Smiles', short: '터키항공', airline: 'TK', alliance: 'SA', soon: true },
   WE: { id: 'WE', name: '파라타항공 클럽 파라타', short: '파라타', airline: 'WE', alliance: null, soon: true },
 };
@@ -49,12 +49,16 @@ export const hasProgram = (profile, id) => !!progEntry(profile, id);
 export const programOf = (f) => f.program || 'KE';
 export function allianceOf(f) {
   if (f.program === 'AS') return 'OW';
+  if (f.program === 'SQ') return 'SA';
   return AIRLINE[String(f.airline || '').toUpperCase()]?.alliance || null;
 }
 // 새 항공편의 기본 적립 프로그램
 export function defaultProgram(airline, profile) {
   const al = AIRLINE[String(airline || '').toUpperCase()]?.alliance;
   if (al === 'OW' && hasProgram(profile, 'AS')) return 'AS';
+  // 스타얼라이언스(아시아나 제외)·스쿠트 + 지갑에 크리스플라이어가 있으면 크리스플라이어로
+  const a = String(airline || '').toUpperCase();
+  if ((a === 'TR' || (al === 'SA' && a !== 'OZ')) && hasProgram(profile, 'SQ')) return 'SQ';
   return 'KE';
 }
 export const allianceOfProgram = (id) => PROGRAMS[id]?.alliance || null;

@@ -2,6 +2,7 @@ import { geoDistance } from 'd3-geo';
 import { findAirport } from './airports.js';
 import { KE_ROUTE_MILES, KE_CLASS_RATES, AIRLINE, DEFAULT_RULES, cabinFromClass } from './skypass.js';
 import { spFor, methodFor } from './alaska.js';
+import { emFor } from './krisflyer.js';
 import { t, getLang, locale, dateLabel } from './i18n.js';
 
 /* ───────── 날짜·숫자 ───────── */
@@ -92,7 +93,7 @@ export const isPast = (f, today) => f.date < today;
 
 /* ───────── 여정·비용 ───────── */
 // 단가 계산 단위: 스카이패스 편은 적립 마일, 알래스카 편은 상태포인트(SP)
-export const unitsOf = (f, asProg) => (f.program === 'AS' ? spFor(f, methodFor(asProg, f.date)).sp : earnedMiles(f));
+export const unitsOf = (f, asProg) => (f.program === 'AS' ? spFor(f, methodFor(asProg, f.date)).sp : f.program === 'SQ' ? emFor(f).em : earnedMiles(f));
 export function sortFlights(list) {
   return [...list].sort((a, b) => (a.date + (a.dep || '99')).localeCompare(b.date + (b.dep || '99')));
 }
@@ -117,7 +118,7 @@ export function costStats(flights, trips, { mode = 'KE', asProg } = {}) {
   const byTrip = new Map();
   const units = (f) => (mode === 'AS' ? unitsOf(f, asProg) : earnedMiles(f));
   for (const f of flights) {
-    if (mode === 'AS' ? f.program !== 'AS' : f.program === 'AS') continue;
+    if (mode === 'AS' ? f.program !== 'AS' : f.program && f.program !== 'KE') continue;
     const c = flightCost(f, flights, trips, asProg);
     const key = f.tripId || f.id;
     if (!byTrip.has(key)) byTrip.set(key, { id: key, trip: trips[f.tripId] || null, flights: [], cost: 0, miles: 0, priced: true });
