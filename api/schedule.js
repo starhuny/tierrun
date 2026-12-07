@@ -124,6 +124,13 @@ export default async function handler(req, res) {
   const key = [process.env.DATA_GO_KR_KEY, process.env.DATA_GO_KR_KEY2].map((k) => String(k || '').trim()).filter(Boolean);
   if (!key.length) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
   const code = `${airline}${+no}`;
+  if (req.query.diag === '1') { // 임시 점검
+    try {
+      const l = await items(KAC_DOM, { _type: 'json', schDate: ymd(date), schDeptCityCode: from, numOfRows: '500' }, key);
+      const ke = l.filter((r) => JSON.stringify(r).includes(airline));
+      return res.status(200).json({ n: l.length, fields: Object.keys(l[0] || {}), first: l[0] || null, ke: ke.slice(0, 40).map((r) => [cell(r, 'domesticNum'), cell(r, 'domesticStartTime'), cell(r, 'arrivalcityCode'), cell(r, 'domesticStdate'), cell(r, 'domesticEddate')].join(' ')) });
+    } catch (e) { return res.status(200).json({ err: key.reduce((m, k) => m.split(k).join('***'), String(e?.message || e)) }); }
+  }
   try {
     let dep = '', arr = '', arrOffset = null;
     if (KAC.has(from) && KAC.has(to)) {
