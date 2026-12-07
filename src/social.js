@@ -1,4 +1,5 @@
 // 친구에게 공유하는 요약과 '같은 비행기' 찾기
+import { t } from './i18n.js';
 import { sortFlights, cabinOf } from './core.js';
 import { TIER } from './skypass.js';
 import { aircraftTop } from './aircraft.js';
@@ -49,7 +50,7 @@ export function buildPublic({ profile, user, flights, goals, today, stays = [] }
     goal: h
       ? {
           target: h.target,
-          title: `${TIER[h.target]?.name || ''}까지`,
+          title: t('tier.to', { tier: TIER[h.target]?.name || '' }), // 예전 버전용 (새 버전은 target으로 직접 만듦)
           conf: Math.round(best.conf * 1000) / 1000,
           all: Math.round(best.all * 1000) / 1000,
           remMi: mileOpt ? Math.round(mileOpt.remMi) : null,
@@ -98,4 +99,4 @@ export function togetherMap(myFlights, friends, today) {
   return out;
 }
 
-export const friendNames = (list) => (!list?.length ? '' : list.length === 1 ? list[0].name || '친구' : `${list[0].name || '친구'} 외 ${list.length - 1}명`);
+export const friendNames = (list) => (!list?.length ? '' : list.length === 1 ? list[0].name || t('common.friend') : t('fr.andMore', { name: list[0].name || t('common.friend'), n: list.length - 1 }));

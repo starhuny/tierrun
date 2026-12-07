@@ -1,4 +1,6 @@
 // 올해의 마일런 (12월 한정): 나의 한 해 + 부문별 1등
+import { t, locale } from './i18n.js';
+import { AIRLINE } from './skypass.js';
 import { useEffect, useMemo, useState } from 'react';
 import { yearReview, boardMetrics, leaders, CATEGORIES, CPM_MIN_MILES } from './yearReview.js';
 import { findAirport, cityName } from './airports.js';
@@ -6,18 +8,18 @@ import { fmtNum, fmtWon } from './core.js';
 import { Icon, AirlineMark } from './ui.jsx';
 
 const city = (c) => cityName(findAirport(c)) || c;
-const won1 = (v) => (v == null ? '–' : `₩${v >= 100 ? fmtNum(v) : (Math.round(v * 10) / 10).toLocaleString('ko-KR')}`);
+const won1 = (v) => (v == null ? '–' : `₩${v >= 100 ? fmtNum(v) : (Math.round(v * 10) / 10).toLocaleString(locale())}`);
 export function fmtMetric(id, v) {
   if (v == null) return '–';
-  if (id === 'cpm') return `${won1(v)}/마일`;
+  if (id === 'cpm') return t('y.perMi', { x: won1(v) });
   if (id === 'spend') return fmtWon(v);
-  if (id === 'miles' || id === 'dist') return `${fmtNum(v)}마일`;
-  if (id === 'biz') return `${fmtNum(v)}회`;
-  if (id === 'flights') return `${fmtNum(v)}편`;
-  if (id === 'airports') return `${fmtNum(v)}곳`;
+  if (id === 'miles' || id === 'dist') return t('unit.miles', { n: fmtNum(v) });
+  if (id === 'biz') return t('y.times', { n: fmtNum(v) });
+  if (id === 'flights') return t('y.flightsN', { n: fmtNum(v) });
+  if (id === 'airports') return t('y.places', { n: fmtNum(v) });
   return fmtNum(v);
 }
-const ymLabel = (ym) => `${+ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월`;
+const ymLabel = (ym) => t('y.ym', { y: +ym.slice(0, 4), m: +ym.slice(5, 7) });
 
 export default function YearView({ ctx, year, head, board, onAdd }) {
   const r = useMemo(() => yearReview({ flights: ctx.flights, trips: ctx.trips, stays: ctx.stays, today: ctx.today, year }), [ctx.flights, ctx.trips, ctx.stays, ctx.today, year]);
@@ -38,7 +40,7 @@ export default function YearView({ ctx, year, head, board, onAdd }) {
     return uid ? [...others, { uid, m: mine }] : others;
   }, [rows, uid, mine]);
   const lead = useMemo(() => (all ? leaders(all, uid) : null), [all, uid]);
-  const me = { name: ctx.profile?.name || ctx.user?.name || '나', photo: ctx.user?.photo || '' };
+  const me = { name: ctx.profile?.name || ctx.user?.name || t('y.me'), photo: ctx.user?.photo || '' };
   const [shareMsg, setShareMsg] = useState('');
 
   const share = async () => {
@@ -46,28 +48,28 @@ export default function YearView({ ctx, year, head, board, onAdd }) {
       const blob = await drawCard(r, me.name);
       const file = new File([blob], `tiertracker-${year}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `${year} 나의 마일런` });
+        await navigator.share({ files: [file], title: t('y.myYear', { y: year }) });
       } else {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = file.name;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        setShareMsg('이미지를 저장했어요');
+        setShareMsg(t('y.saved'));
       }
     } catch (e) {
-      if (e?.name !== 'AbortError') setShareMsg('이미지를 만들지 못했어요');
+      if (e?.name !== 'AbortError') setShareMsg(t('y.saveFail'));
     }
   };
 
   const hl = [
-    r.topAirline && { k: '가장 많이 탄 항공사', v: <><AirlineMark code={r.topAirline.code} size="xs" />{r.topAirline.name}</>, s: `${r.topAirline.count}편` },
-    r.topRoute && { k: '가장 많이 탄 노선', v: `${city(r.topRoute.codes[0])} ↔ ${city(r.topRoute.codes[1])}`, s: `${r.topRoute.count}번` },
-    r.topAirport && { k: '가장 많이 간 공항', v: `${city(r.topAirport.code)} ${r.topAirport.code}`, s: `${r.topAirport.count}번` },
-    r.longest && { k: '가장 긴 비행', v: `${city(r.longest.from)} → ${city(r.longest.to)}`, s: `${fmtNum(r.longest.dist)}마일 · ${r.longest.airline} ${r.longest.flightNo || ''}`.trim() },
-    r.busiestMonth && { k: '가장 바빴던 달', v: ymLabel(r.busiestMonth.ym), s: `${r.busiestMonth.count}편` },
-    r.topAircraft && { k: '가장 많이 탄 기종', v: r.topAircraft.name, s: `${r.topAircraft.count}번` },
-    r.nights > 0 && { k: '호텔', v: `${fmtNum(r.nights)}박`, s: '아코르 기록 기준' },
+    r.topAirline && { k: t('y.topAirline'), v: <><AirlineMark code={r.topAirline.code} size="xs" />{AIRLINE[r.topAirline.code]?.name || r.topAirline.name}</>, s: t('y.flightsN', { n: r.topAirline.count }) },
+    r.topRoute && { k: t('y.topRoute'), v: `${city(r.topRoute.codes[0])} ↔ ${city(r.topRoute.codes[1])}`, s: t('y.timesB', { n: r.topRoute.count }) },
+    r.topAirport && { k: t('y.topAirport'), v: `${city(r.topAirport.code)} ${r.topAirport.code}`, s: t('y.timesB', { n: r.topAirport.count }) },
+    r.longest && { k: t('y.longest'), v: `${city(r.longest.from)} → ${city(r.longest.to)}`, s: `${t('unit.miles', { n: fmtNum(r.longest.dist) })} · ${r.longest.airline} ${r.longest.flightNo || ''}`.trim() },
+    r.busiestMonth && { k: t('y.busiest'), v: ymLabel(r.busiestMonth.ym), s: t('y.flightsN', { n: r.busiestMonth.count }) },
+    r.topAircraft && { k: t('y.topType'), v: r.topAircraft.name, s: t('y.timesB', { n: r.topAircraft.count }) },
+    r.nights > 0 && { k: t('y.hotel'), v: t('y.nights', { n: fmtNum(r.nights) }), s: t('y.acBasis') },
   ].filter(Boolean);
 
   return (
@@ -75,25 +77,25 @@ export default function YearView({ ctx, year, head, board, onAdd }) {
       {head}
       <div className="pad">
         <div className="yir-hero">
-          <div className="k">{r.from.replaceAll('-', '.')} ~ {r.to.replaceAll('-', '.')} · 12월 한정</div>
-          <h2>{me.name}님의 {year}</h2>
+          <div className="k">{r.from.replaceAll('-', '.')} ~ {r.to.replaceAll('-', '.')} · {t('common.limited12')}</div>
+          <h2>{t('y.whose', { name: me.name, y: year })}</h2>
           {r.flights ? (
             <>
-              <div className="yir-big num"><b>{fmtNum(r.flights)}</b>편을 타고 <b>{fmtNum(r.dist)}</b>마일을 날았어요</div>
-              <div className="yir-sub">지구 {r.laps >= 1 ? `${(Math.round(r.laps * 10) / 10).toLocaleString('ko-KR')}바퀴` : `${Math.round(r.laps * 100)}%`} · 공항 {r.airports}곳 · {r.countries}개 나라</div>
+              <div className="yir-big num" dangerouslySetInnerHTML={{ __html: t('y.big', { f: fmtNum(r.flights), d: fmtNum(r.dist) }) }} />
+              <div className="yir-sub">{r.laps >= 1 ? t('y.laps', { n: (Math.round(r.laps * 10) / 10).toLocaleString(locale()) }) : t('y.lapsPct', { n: Math.round(r.laps * 100) })}{t('y.subRest', { a: r.airports, c: r.countries })}</div>
               <div className="yir-grid num">
-                <div><span>적립 마일</span><b>{fmtNum(r.miles)}</b></div>
-                <div><span>지출</span><b>{r.spend ? fmtWon(r.spend) : '–'}</b></div>
-                <div><span>평균 단가</span><b>{r.cpm != null ? `${won1(r.cpm)}` : '–'}</b></div>
-                <div><span>비즈니스</span><b>{fmtNum(r.biz)}회</b></div>
+                <div><span>{t('y.miEarned')}</span><b>{fmtNum(r.miles)}</b></div>
+                <div><span>{t('y.spend')}</span><b>{r.spend ? fmtWon(r.spend) : '–'}</b></div>
+                <div><span>{t('y.avgCpm')}</span><b>{r.cpm != null ? `${won1(r.cpm)}` : '–'}</b></div>
+                <div><span>{t('y.biz')}</span><b>{t('y.times', { n: fmtNum(r.biz) })}</b></div>
               </div>
-              <button className="btn sm yir-share" onClick={share}><Icon name="share" size={16} />이미지로 공유</button>
+              <button className="btn sm yir-share" onClick={share}><Icon name="share" size={16} />{t('y.share')}</button>
               {shareMsg && <div className="yir-sub" style={{ marginTop: 6 }}>{shareMsg}</div>}
             </>
           ) : (
             <>
-              <p className="yir-sub" style={{ marginTop: 10 }}>{r.from.slice(0, 4)}년 12월부터 {year}년 11월까지 탄 항공편이 아직 없어요. 지난 항공편을 넣으면 한 해가 정리되고 순위에도 들어가요.</p>
-              {onAdd && <button className="btn sm yir-share" onClick={onAdd}><Icon name="plus" size={16} />지난 항공편 추가</button>}
+              <p className="yir-sub" style={{ marginTop: 10 }}>{t('y.empty', { y0: r.from.slice(0, 4), y: year })}</p>
+              {onAdd && <button className="btn sm yir-share" onClick={onAdd}><Icon name="plus" size={16} />{t('y.addPast')}</button>}
             </>
           )}
         </div>
@@ -112,14 +114,14 @@ export default function YearView({ ctx, year, head, board, onAdd }) {
         </div>
       )}
 
-      <div className="section-h"><span>부문별 1등</span><span className="faint">{all ? `참여 ${fmtNum(all.filter((x) => x.m?.flights > 0).length)}명` : ''}</span></div>
+      <div className="section-h"><span>{t('y.firsts')}</span><span className="faint">{all ? t('y.participants', { n: fmtNum(all.filter((x) => x.m?.flights > 0).length) }) : ''}</span></div>
       {!uid ? (
-        <p className="muted" style={{ margin: '0 20px', fontSize: 14 }}>구글로 로그인하면 티어 트래커 사용자 전체와 비교할 수 있어요.</p>
+        <p className="muted" style={{ margin: '0 20px', fontSize: 14 }}>{t('y.loginToCompare')}</p>
       ) : !all ? (
-        <p className="muted" style={{ margin: '0 20px', fontSize: 14 }}>순위를 불러오는 중…</p>
+        <p className="muted" style={{ margin: '0 20px', fontSize: 14 }}>{t('y.loading')}</p>
       ) : (
         <div className="pad yir-cats">
-          {err && <div className="notice" style={{ margin: 0 }}>순위를 불러오지 못했어요. Firebase 규칙이 아직이거나 연결이 불안정해요.</div>}
+          {err && <div className="notice" style={{ margin: 0 }}>{t('y.loadFail')}</div>}
           {CATEGORIES.map((c) => {
             const L = lead?.[c.id];
             const my = mine[c.id];
@@ -127,29 +129,29 @@ export default function YearView({ ctx, year, head, board, onAdd }) {
               <div key={c.id} className={`yir-cat${L?.meTop ? ' me' : ''}`}>
                 <div className="yc-h">
                   <span className="yc-ic"><Icon name={c.icon} size={18} /></span>
-                  <div><b>{c.title} 1등</b><small>{c.desc}</small></div>
+                  <div><b>{t('y.catFirst', { c: c.title })}</b><small>{c.desc}</small></div>
                 </div>
                 {!L ? (
-                  <div className="yc-v muted">아직 기록이 없어요</div>
+                  <div className="yc-v muted">{t('y.noRecord')}</div>
                 ) : L.meTop ? (
                   <div className="yc-me">
                     {me.photo ? <img src={me.photo} alt="" referrerPolicy="no-referrer" /> : <span className="yc-av">{me.name.slice(0, 1)}</span>}
-                    <div><div className="yc-crown"><Icon name="trophy" size={15} />{L.ties > 1 ? `공동 1등이에요 (${L.ties}명)` : '1등은 나예요!'}</div><b className="num">{fmtMetric(c.id, L.best)}</b><small className="yc-name">{me.name}</small></div>
+                    <div><div className="yc-crown"><Icon name="trophy" size={15} />{L.ties > 1 ? t('y.tie', { n: L.ties }) : t('y.iWon')}</div><b className="num">{fmtMetric(c.id, L.best)}</b><small className="yc-name">{me.name}</small></div>
                   </div>
                 ) : (
                   <div className="yc-rec num">
-                    <div><span>1등 기록{L.ties > 1 ? ` (공동 ${L.ties}명)` : ''}</span><b>{fmtMetric(c.id, L.best)}</b></div>
-                    <div className="mine"><span>내 기록</span><b>{my != null && my > 0 ? fmtMetric(c.id, my) : c.id === 'cpm' ? `적립 ${fmtNum(r.cpmMiles)}마일` : '–'}</b></div>
+                    <div><span>{t('y.best')}{L.ties > 1 ? t('y.bestTie', { n: L.ties }) : ''}</span><b>{fmtMetric(c.id, L.best)}</b></div>
+                    <div className="mine"><span>{t('y.mine')}</span><b>{my != null && my > 0 ? fmtMetric(c.id, my) : c.id === 'cpm' ? t('y.cpmEarned', { n: fmtNum(r.cpmMiles) }) : '–'}</b></div>
                   </div>
                 )}
-                {c.id === 'cpm' && <div className="yc-note">{c.note}{mine.cpm == null && r.cpmMiles < CPM_MIN_MILES ? ' · 아직 자격 전이에요' : ''}</div>}
+                {c.id === 'cpm' && <div className="yc-note">{c.note}{mine.cpm == null && r.cpmMiles < CPM_MIN_MILES ? t('y.notQualified') : ''}</div>}
               </div>
             );
           })}
         </div>
       )}
 
-      <p className="basis">기간 안에 이미 탄 항공편 기준이에요. 순위표에는 부문별 숫자만 올라가고 이름·노선·편명은 올라가지 않아요. 1등이 아니면 누구인지 보이지 않아요. 지출은 운임을 넣은 항공편만, 단가는 스카이패스로 적립한 유상 항공편만 셉니다. 12월이 지나면 이 탭은 사라져요.</p>
+      <p className="basis">{t('y.basis')}</p>
     </div>
   );
 }
@@ -167,25 +169,25 @@ async function drawCard(r, name) {
   c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 3;
   for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(W * 0.78, H * 0.18, 260 + i * 120, 120 + i * 60, -0.4, 0, Math.PI * 2); c.stroke(); }
   const F = getComputedStyle(document.body).getPropertyValue('--font') || 'sans-serif';
-  const t = (s, x, y, size, w = 700, col = '#fff', al = 'left') => { c.font = `${w} ${size}px ${F}`; c.fillStyle = col; c.textAlign = al; c.fillText(s, x, y); };
-  t(`${r.year} 나의 마일런`, 80, 150, 44, 700, 'rgba(255,255,255,.75)');
-  t(name, 80, 240, 84, 800);
-  t(`${fmtNum(r.flights)}편 · ${fmtNum(r.dist)}마일`, 80, 380, 92, 800);
-  t(`지구 ${(Math.round(r.laps * 10) / 10).toLocaleString('ko-KR')}바퀴 · 공항 ${r.airports}곳 · ${r.countries}개 나라`, 80, 450, 38, 600, 'rgba(255,255,255,.8)');
-  const cells = [['적립 마일', fmtNum(r.miles)], ['지출', r.spend ? fmtWon(r.spend) : '–'], ['평균 단가', r.cpm != null ? `${won1(r.cpm)}/마일` : '–'], ['비즈니스', `${fmtNum(r.biz)}회`]];
+  const txt = (s, x, y, size, w = 700, col = '#fff', al = 'left') => { c.font = `${w} ${size}px ${F}`; c.fillStyle = col; c.textAlign = al; c.fillText(s, x, y); };
+  txt(t('y.myYear', { y: r.year }), 80, 150, 44, 700, 'rgba(255,255,255,.75)');
+  txt(name, 80, 240, 84, 800);
+  txt(t('y.cardMiles', { f: fmtNum(r.flights), d: fmtNum(r.dist) }), 80, 380, 92, 800);
+  txt(t('y.cardSub', { l: (Math.round(r.laps * 10) / 10).toLocaleString(locale()), a: r.airports, c: r.countries }), 80, 450, 38, 600, 'rgba(255,255,255,.8)');
+  const cells = [[t('y.miEarned'), fmtNum(r.miles)], [t('y.spend'), r.spend ? fmtWon(r.spend) : '–'], [t('y.avgCpm'), r.cpm != null ? t('y.perMi', { x: won1(r.cpm) }) : '–'], [t('y.biz'), t('y.times', { n: fmtNum(r.biz) })]];
   cells.forEach(([k, v], i) => {
     const x = 80 + (i % 2) * 470, y = 560 + Math.floor(i / 2) * 190;
     c.fillStyle = 'rgba(255,255,255,.1)';
     c.beginPath(); c.roundRect ? c.roundRect(x, y, 440, 160, 28) : c.rect(x, y, 440, 160); c.fill();
-    t(k, x + 36, y + 58, 32, 600, 'rgba(255,255,255,.75)');
-    t(v, x + 36, y + 122, 52, 800);
+    txt(k, x + 36, y + 58, 32, 600, 'rgba(255,255,255,.75)');
+    txt(v, x + 36, y + 122, 52, 800);
   });
   const lines = [
-    r.topAirline && `가장 많이 탄 항공사  ${r.topAirline.name} ${r.topAirline.count}편`,
-    r.topRoute && `가장 많이 탄 노선  ${city(r.topRoute.codes[0])} ↔ ${city(r.topRoute.codes[1])} ${r.topRoute.count}번`,
-    r.longest && `가장 긴 비행  ${city(r.longest.from)} → ${city(r.longest.to)} ${fmtNum(r.longest.dist)}마일`,
+    r.topAirline && t('y.lineAirline', { name: AIRLINE[r.topAirline.code]?.name || r.topAirline.name, n: r.topAirline.count }),
+    r.topRoute && t('y.lineRoute', { a: city(r.topRoute.codes[0]), b: city(r.topRoute.codes[1]), n: r.topRoute.count }),
+    r.longest && t('y.lineLongest', { a: city(r.longest.from), b: city(r.longest.to), n: fmtNum(r.longest.dist) }),
   ].filter(Boolean);
   lines.forEach((s, i) => t(s, 80, 1000 + i * 66, 38, 600, '#fff'));
-  t('티어 트래커', W - 80, H - 70, 36, 800, 'rgba(255,255,255,.85)', 'right');
+  txt(t('app.name'), W - 80, H - 70, 36, 800, 'rgba(255,255,255,.85)', 'right');
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('blob'))), 'image/png'));
 }

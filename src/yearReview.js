@@ -1,5 +1,6 @@
 // 올해의 마일런 (12월 한정 이벤트)
 // 기간: 전년 12월 1일 ~ 올해 11월 30일, 이미 탄 항공편·숙박만
+import { t, tProps, nf } from './i18n.js';
 import { earnedMiles, flightCost, cabinOf, gcMiles } from './core.js';
 import { findAirport } from './airports.js';
 import { AIRLINE } from './skypass.js';
@@ -14,14 +15,15 @@ export const CPM_MIN_MILES = 10000;
 const EARTH_MI = 24901;
 
 export const CATEGORIES = [
-  { id: 'miles', icon: 'medal', title: '마일량', desc: '스카이패스 적립 마일', unit: '마일', better: 'max' },
-  { id: 'cpm', icon: 'won', title: '단가', desc: '1마일당 가장 싸게 쌓은 사람', unit: '원/마일', better: 'min', note: `운임을 넣은 적립 ${CPM_MIN_MILES.toLocaleString('ko-KR')}마일 이상` },
-  { id: 'biz', icon: 'seat', title: '비즈니스', desc: '비즈니스·퍼스트 탑승 횟수', unit: '회', better: 'max' },
-  { id: 'spend', icon: 'won', title: '지출 금액', desc: '항공권에 쓴 돈', unit: '원', better: 'max' },
-  { id: 'flights', icon: 'plane', title: '비행 횟수', desc: '탑승한 구간 수', unit: '편', better: 'max' },
-  { id: 'dist', icon: 'globe', title: '비행 거리', desc: '날아간 거리', unit: '마일', better: 'max' },
-  { id: 'airports', icon: 'pin', title: '공항', desc: '가 본 공항 수', unit: '곳', better: 'max' },
+  { id: 'miles', icon: 'medal', better: 'max' },
+  { id: 'cpm', icon: 'won', better: 'min' },
+  { id: 'biz', icon: 'seat', better: 'max' },
+  { id: 'spend', icon: 'won', better: 'max' },
+  { id: 'flights', icon: 'plane', better: 'max' },
+  { id: 'dist', icon: 'globe', better: 'max' },
+  { id: 'airports', icon: 'pin', better: 'max' },
 ];
+for (const c of CATEGORIES) tProps(c, { title: `yc.${c.id}`, desc: `yc.${c.id}.desc`, note: () => (c.id === 'cpm' ? t('yc.cpm.note', { n: nf(CPM_MIN_MILES) }) : '') });
 export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
 const dist = (f) => +f.baseMiles || gcMiles(f.from, f.to) || 0;
