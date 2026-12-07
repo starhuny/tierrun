@@ -109,7 +109,9 @@ async function kacInt(code, date, home, dir, other, key) {
   const q = { _type: 'json', schDate: ymd(date), [dir === 'dep' ? 'schDeptCityCode' : 'schArrvCityCode']: home, schAirLine: code.slice(0, 2), numOfRows: '100' };
   const list = await items(KAC_INT, q, key);
   const want = dir === 'dep' ? /^(O|D|OUT|출발)$/i : /^(I|A|IN|도착)$/i;
-  const row = list.find((r) => fno(cell(r, 'internationalNum')) === code && want.test(cell(r, 'internationalIoType')) && (!other || cell(r, 'cityCode').toUpperCase() === other) && operates(r, date, 'internationalStdate', 'internationalEddate', WD.map((d) => `international${d}`)));
+  // airportCode·cityCode는 출발·도착 공항 (IN/OUT에 따라 어느 쪽이 한국인지가 바뀌어 둘 다 봄)
+  const ends = (r) => [cell(r, 'airportCode').toUpperCase(), cell(r, 'cityCode').toUpperCase()];
+  const row = list.find((r) => fno(cell(r, 'internationalNum')) === code && want.test(cell(r, 'internationalIoType')) && (!other || ends(r).includes(other)) && operates(r, date, 'internationalStdate', 'internationalEddate', WD.map((d) => `international${d}`)));
   return row ? { time: hhmm(cell(row, 'internationalTime')) } : null;
 }
 
@@ -128,13 +130,13 @@ export default async function handler(req, res) {
   if (req.query.diag === '1') { // 임시 점검
     const out = [];
     const vars = [
-      ['int-dep', KAC_INT, { _type: 'json', schDate: ymd(date), schDeptCityCode: from, schAirLine: airline, numOfRows: '100' }],
-      ['int-arr', KAC_INT, { _type: 'json', schDate: ymd(date), schArrvCityCode: to, schAirLine: airline, numOfRows: '100' }],
+      ['dom', KAC_DOM, { _type: 'json', schDate: ymd(date), schDeptCityCode: from, schArrvCityCode: to, schAirLine: airline, numOfRows: '100' }],
+      ['int-arr-gmp', KAC_INT, { _type: 'json', schDate: ymd(date), schArrvCityCode: 'GMP', schAirLine: airline, numOfRows: '100' }],
     ];
     for (const [name, url, q] of vars) {
       const u = new URL(url);
       for (const [k, v] of Object.entries({ type: 'json', pageNo: '1', ...q })) u.searchParams.set(k, v);
-      try { const txt = await page(u, key, url); const j = JSON.parse(txt); const b = j?.response?.body || {}; const raw = b.items?.item || b.items || []; const l = Array.isArray(raw) ? raw : [raw]; out.push({ name, total: b.totalCount, fields: Object.keys(l[0] || {}), first: l[0], rows: l.slice(0, 30).map((r) => [r.internationalNum, r.internationalTime, r.internationalIoType, r.airportCode, r.cityCode].join(' ')) }); } catch (e) { out.push({ name, err: String(e?.message || e) }); }
+      try { const txt = await page(u, key, url); const j = JSON.parse(txt); const b = j?.response?.body || {}; const raw = b.items?.item || b.items || []; const l = Array.isArray(raw) ? raw : [raw]; out.push({ name, total: b.totalCount, rows: l.slice(0, 40).map((r) => [r.internationalNum || r.domesticNum, r.internationalTime || r.domesticStartTime, r.internationalIoType || r.domesticArrivalTime, r.airportCode || r.startcityCode, r.cityCode || r.arrivalcityCode, String(r.internationalStdate || r.domesticStdate).slice(0, 10), String(r.internationalEddate || r.domesticEddate).slice(0, 10)].join(' ')) }); } catch (e) { out.push({ name, err: String(e?.message || e) }); }
     }
     return res.status(200).json(JSON.parse(key.reduce((m, k) => m.split(k).join('***'), JSON.stringify(out))));
   }
