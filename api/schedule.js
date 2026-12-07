@@ -127,20 +127,6 @@ export default async function handler(req, res) {
   const key = [process.env.DATA_GO_KR_KEY, process.env.DATA_GO_KR_KEY2].map((k) => String(k || '').trim()).filter(Boolean);
   if (!key.length) return res.status(501).json({ error: '스케줄 조회 키가 아직 없어요 (DATA_GO_KR_KEY).' });
   const code = `${airline}${+no}`;
-  if (req.query.diag === '1') { // 임시 점검
-    const out = [];
-    const vars = [
-      ['dom', KAC_DOM, { _type: 'json', schDate: ymd(date), schDeptCityCode: from, schArrvCityCode: to, schAirLine: airline, numOfRows: '100' }],
-      ['int-arr-gmp', KAC_INT, { _type: 'json', schDate: ymd(date), schArrvCityCode: 'GMP', schAirLine: airline, numOfRows: '100' }],
-    ];
-    for (const [name, url, q] of vars) {
-      const u = new URL(url);
-      for (const [k, v] of Object.entries({ type: 'json', pageNo: '1', ...q })) u.searchParams.set(k, v);
-      try { const txt = await page(u, key, url); const j = JSON.parse(txt); const b = j?.response?.body || {}; const raw = b.items?.item || b.items || []; const l = Array.isArray(raw) ? raw : [raw]; out.push({ name, total: b.totalCount, rows: l.slice(0, 40).map((r) => [r.internationalNum || r.domesticNum, r.internationalTime || r.domesticStartTime, r.internationalIoType || r.domesticArrivalTime, r.airportCode || r.startcityCode, r.cityCode || r.arrivalcityCode, String(r.internationalStdate || r.domesticStdate).slice(0, 10), String(r.internationalEddate || r.domesticEddate).slice(0, 10)].join(' ')) }); } catch (e) { out.push({ name, err: String(e?.message || e) }); }
-    }
-    return res.status(200).json(JSON.parse(key.reduce((m, k) => m.split(k).join('***'), JSON.stringify(out))));
-  }
-
   try {
     let dep = '', arr = '', arrOffset = null;
     if (KAC.has(from) && KAC.has(to)) {
