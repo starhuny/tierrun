@@ -19,7 +19,7 @@ export function fmtMetric(id, v) {
 }
 const ymLabel = (ym) => `${+ym.slice(0, 4)}년 ${+ym.slice(5, 7)}월`;
 
-export default function YearView({ ctx, year, head, board, optOut, onOptOut }) {
+export default function YearView({ ctx, year, head, board }) {
   const r = useMemo(() => yearReview({ flights: ctx.flights, trips: ctx.trips, stays: ctx.stays, today: ctx.today, year }), [ctx.flights, ctx.trips, ctx.stays, ctx.today, year]);
   const mine = boardMetrics(r);
   const [rows, setRows] = useState(null);
@@ -31,13 +31,13 @@ export default function YearView({ ctx, year, head, board, optOut, onOptOut }) {
     board.list(year).then((l) => live && setRows(l)).catch(() => live && (setErr(true), setRows([])));
     return () => { live = false; };
   }, [board, uid, year]);
-  // 방금 바뀐 내 숫자를 바로 반영 (빠지기 했으면 나는 빼고)
+  // 방금 바뀐 내 숫자를 바로 반영
   const all = useMemo(() => {
     if (!rows) return null;
     const others = rows.filter((x) => x.uid !== uid);
-    return optOut || !uid ? others : [...others, { uid, m: mine }];
-  }, [rows, uid, optOut, mine]);
-  const lead = useMemo(() => (all ? leaders(all, optOut ? null : uid) : null), [all, uid, optOut]);
+    return uid ? [...others, { uid, m: mine }] : others;
+  }, [rows, uid, mine]);
+  const lead = useMemo(() => (all ? leaders(all, uid) : null), [all, uid]);
   const me = { name: ctx.profile?.name || ctx.user?.name || '나', photo: ctx.user?.photo || '' };
   const [shareMsg, setShareMsg] = useState('');
 
@@ -119,7 +119,7 @@ export default function YearView({ ctx, year, head, board, optOut, onOptOut }) {
           {err && <div className="notice" style={{ margin: 0 }}>순위를 불러오지 못했어요. Firebase 규칙이 아직이거나 연결이 불안정해요.</div>}
           {CATEGORIES.map((c) => {
             const L = lead?.[c.id];
-            const my = optOut ? null : mine[c.id];
+            const my = mine[c.id];
             return (
               <div key={c.id} className={`yir-cat${L?.meTop ? ' me' : ''}`}>
                 <div className="yc-h">
@@ -139,22 +139,14 @@ export default function YearView({ ctx, year, head, board, optOut, onOptOut }) {
                     <div className="mine"><span>내 기록</span><b>{my != null && my > 0 ? fmtMetric(c.id, my) : c.id === 'cpm' ? `적립 ${fmtNum(r.cpmMiles)}마일` : '–'}</b></div>
                   </div>
                 )}
-                {c.id === 'cpm' && <div className="yc-note">{c.note}{!optOut && mine.cpm == null && r.cpmMiles < CPM_MIN_MILES ? ' · 아직 자격 전이에요' : ''}</div>}
+                {c.id === 'cpm' && <div className="yc-note">{c.note}{mine.cpm == null && r.cpmMiles < CPM_MIN_MILES ? ' · 아직 자격 전이에요' : ''}</div>}
               </div>
             );
           })}
         </div>
       )}
 
-      {uid && (
-        <div className="pad" style={{ marginTop: 12 }}>
-          <label className="checkrow light">
-            <input type="checkbox" checked={!optOut} onChange={(e) => onOptOut(!e.target.checked)} />
-            <span>순위에 참여하기 <small>(부문별 숫자만 올라가요. 이름·노선·편명은 올라가지 않고, 1등이 아니면 누구인지 보이지 않아요)</small></span>
-          </label>
-        </div>
-      )}
-      <p className="basis">기간 안에 이미 탄 항공편 기준이에요. 지출은 운임을 넣은 항공편만, 단가는 스카이패스로 적립한 유상 항공편만 셉니다. 12월이 지나면 이 탭은 사라져요.</p>
+      <p className="basis">기간 안에 이미 탄 항공편 기준이에요. 순위표에는 부문별 숫자만 올라가고 이름·노선·편명은 올라가지 않아요. 1등이 아니면 누구인지 보이지 않아요. 지출은 운임을 넣은 항공편만, 단가는 스카이패스로 적립한 유상 항공편만 셉니다. 12월이 지나면 이 탭은 사라져요.</p>
     </div>
   );
 }

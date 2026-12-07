@@ -559,17 +559,13 @@ export default function App() {
     return () => clearTimeout(t);
   }, [phase, today, flights.length, ad?.user?.id, profile?.sample]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 올해의 마일런 (12월 한정): 부문별 숫자만 순위표에 올림 (빠지기 했으면 지움)
+  // 올해의 마일런 (12월 한정): 부문별 숫자만 순위표에 올림
   const evYear = eventYear(today);
   useEffect(() => {
     if (!evYear || phase !== 'ready' || !ad?.yir || !ad?.user || profile?.sample) return;
     const key = `tierrun:yir:${ad.user.id}:${evYear}`;
     const t = setTimeout(async () => {
       try {
-        if (profile?.yirOut) {
-          if (localStorage.getItem(key) !== 'out') { await ad.yir.remove(evYear); localStorage.setItem(key, 'out'); }
-          return;
-        }
         const m = boardMetrics(yearReview({ flights, trips, stays, today, year: evYear }));
         const sig = JSON.stringify(m);
         if (localStorage.getItem(key) === sig) return;
@@ -578,7 +574,7 @@ export default function App() {
       } catch { /* 규칙이 아직이면 조용히 */ }
     }, 3000);
     return () => clearTimeout(t);
-  }, [evYear, phase, ad, flights, trips, stays, today, profile?.yirOut, profile?.sample]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [evYear, phase, ad, flights, trips, stays, today, profile?.sample]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 다른 화면으로 가면 친구 전체 지도는 닫음
   useEffect(() => { setFrMap(false); }, [stack?.name, stack?.uid]);
@@ -834,8 +830,6 @@ export default function App() {
         year={evYear}
         head={<Head title={`${evYear} 올해의 마일런`} right={avatar} />}
         board={ad?.yir && ad?.user ? ad.yir : null}
-        optOut={!!profile?.yirOut}
-        onOptOut={(v) => { setState((st) => ({ ...st, profile: { ...st.profile, yirOut: v } })); say(v ? '순위에서 빠졌어요. 내 숫자는 지웠어요' : '순위에 다시 참여해요'); }}
       />
     );
   } else if (tab === 'cost') {
