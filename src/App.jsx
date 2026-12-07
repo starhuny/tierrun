@@ -689,10 +689,7 @@ export default function App({ lang }) {
         profile={profile || (setupPick ? { ...emptyProfile(setupPick.name), name: setupPick.name } : null)}
         setupTitle={view.setup ? t('ke.setupTitle') : ''}
         user={ad?.user}
-        mode={ad?.mode}
-        note={ad?.note}
         isSetup={!!view.setup}
-        hasFlights={flights.length > 0}
         onSave={(p) => {
           const rest = view.setup ? (setupPick?.programs || []).filter((x) => x !== 'KE') : [];
           setState((s) => ({ ...s, profile: { ...p, invite: p.invite || s.profile?.invite, ...(view.setup ? { wallet: [{ program: 'KE' }] } : {}) } }));
@@ -707,8 +704,20 @@ export default function App({ lang }) {
         }}
         onClose={() => (view.setup ? setSetupPick(null) : setStack(null))}
         onSample={loadSample}
-        onFlighty={() => setStack({ name: 'import' })}
         onRemoveKE={!view.setup && hasProgram(profile, 'KE') && walletOf(profile).length > 1 ? () => removeTier('KE') : null}
+      />
+    );
+  } else if (view?.name === 'appSettings') {
+    content = (
+      <AppSettings
+        profile={profile}
+        user={ad?.user}
+        mode={ad?.mode}
+        note={ad?.note}
+        flightCount={flights.length}
+        onSample={loadSample}
+        onFlighty={() => setStack({ name: 'import' })}
+        onFeedback={() => say(t('as2.fb.toast'))}
         onExport={() => JSON.stringify({ app: 'tierrun', v: 1, ...state })}
         onImport={(txt) => {
           try {
@@ -731,12 +740,6 @@ export default function App({ lang }) {
           setStack(null);
           setPhase('login');
         }}
-      />
-    );
-  } else if (view?.name === 'appSettings') {
-    content = (
-      <AppSettings
-        profile={profile}
         onHotels={(on) => {
           setState((s) => ({ ...s, profile: { ...s.profile, labs: { ...(s.profile?.labs || {}), hotels: on } } }));
           if (!on) {

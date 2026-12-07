@@ -1,14 +1,30 @@
-// 앱 설정: 언어, 실험실(호텔)
+// 앱 설정: 언어, 실험실(호텔), 데이터·계정, 문의·버그 제보
 import { useState } from 'react';
-import { t, LANGS, getLangPref, setLang, deviceLang } from './i18n.js';
+import { t, LANGS, getLangPref, getLang, setLang, deviceLang } from './i18n.js';
 import { hotelsOn } from './wallet.js';
 import { Icon, Seg } from './ui.jsx';
 
-export default function AppSettings({ profile, onHotels, onClose }) {
+const FEEDBACK_TO = 'bpplefly@gmail.com';
+
+export default function AppSettings({ profile, user, mode, note, flightCount = 0, onHotels, onExport, onImport, onReset, onSignOut, onSample, onFlighty, onFeedback, onClose }) {
   const [pref, setPref] = useState(getLangPref);
   const dev = LANGS.find((l) => l.id === deviceLang());
   const hotels = hotelsOn(profile);
   const choose = (v) => { setPref(v); setLang(v); };
+
+  const [imp, setImp] = useState('');
+  const [msg, setMsg] = useState(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(onExport());
+      setMsg(t('st.copied'));
+    } catch {
+      setMsg(t('st.copyBlocked'));
+      setImp(onExport());
+    }
+  };
+
   return (
     <div className="fade-in">
       <div className="dhead">
@@ -36,7 +52,78 @@ export default function AppSettings({ profile, onHotels, onClose }) {
             <p className="help" style={{ margin: 0 }}>{t('as2.needProfile')}</p>
           )}
         </div>
+
+        <div className="segcard">
+          <div className="sh">{t('as2.dataAccount')}</div>
+          <div className="help" style={{ marginTop: -6 }}>{mode === 'artifact' ? t('st.savedMine') : mode === 'firebase' ? t('st.savedGoogle', { who: user?.email || user?.name || '' }) : note}</div>
+          <div className="row2">
+            <button className="btn sm" onClick={copy}><Icon name="copy" size={15} />{t('st.export')}</button>
+            {!flightCount ? <button className="btn sm" onClick={onSample}>{t('st.sample')}</button> : <button className="btn sm" onClick={() => setImp((v) => (v ? '' : ' '))}>{t('st.import')}</button>}
+          </div>
+          {imp !== '' && (
+            <>
+              <textarea className="input" rows={4} value={imp.trim() ? imp : ''} placeholder={t('st.importPh')} onChange={(e) => setImp(e.target.value)} />
+              <button className="btn sm sky" onClick={() => { const ok = onImport(imp); setMsg(ok ? t('st.imported') : t('st.badFormat')); if (ok) setImp(''); }}>{t('st.replace')}</button>
+            </>
+          )}
+          {msg && <div className="ai-note">{msg}</div>}
+          {onFlighty && <button className="btn sm sky" onClick={onFlighty}><Icon name="plane" size={15} />{t('st.flighty')}</button>}
+          {confirmReset ? <button className="btn sm danger" onClick={onReset}>{t('st.resetConfirm')}</button> : <button className="btn sm danger" onClick={() => setConfirmReset(true)}><Icon name="trash" size={15} />{t('st.resetAll')}</button>}
+          {mode === 'firebase' && <button className="btn sm ghost" onClick={onSignOut}>{t('st.signOut')}</button>}
+        </div>
+
+        <Feedback user={user} flightCount={flightCount} onSent={onFeedback} />
       </div>
+    </div>
+  );
+}
+
+function Feedback({ user, flightCount, onSent }) {
+  const [kind, setKind] = useState('bug');
+  const [text, setText] = useState('');
+  const [email, setEmail] = useState(user?.email || '');
+  const [hp, setHp] = useState(''); // 봇용 숨은 칸
+  const [state, setState] = useState('idle'); // idle | sending | sent | fallback | error
+  const mailto = () => {
+    const sub = `[Tier Tracker ${t(`as2.fb.${kind}`)}]`;
+    return `mailto:${FEEDBACK_TO}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(`${text}\n\n— ${getLang()} · ${navigator.userAgent}`)}`;
+  };
+  const send = async () => {
+    if (text.trim().length < 5 || state === 'sending') return;
+    setState('sending');
+    try {
+      const r = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind, text: text.trim(), email: email.trim(), website: hp,
+          meta: { lang: getLang(), uid: user?.id || '', flights: String(flightCount), screen: `${innerWidth}x${innerHeight}`, ua: navigator.userAgent, url: location.origin + location.pathname },
+        }),
+      });
+      if (r.ok) { setState('sent'); setText(''); onSent?.(); return; }
+      setState(r.status === 503 || r.status === 404 ? 'fallback' : r.status === 429 ? 'error429' : 'error');
+    } catch {
+      setState('fallback');
+    }
+  };
+  return (
+    <div className="segcard">
+      <div className="sh">{t('as2.fb.title')}</div>
+      <div className="help" style={{ marginTop: -6 }}>{t('as2.fb.help')}</div>
+      <Seg small options={[['bug', t('as2.fb.bug')], ['idea', t('as2.fb.idea')], ['other', t('as2.fb.other')]]} value={kind} onChange={setKind} />
+      <textarea className="input" rows={5} maxLength={4000} value={text} placeholder={t(`as2.fb.ph.${kind}`)} onChange={(e) => { setText(e.target.value); if (state !== 'sending') setState('idle'); }} />
+      <input className="input" type="email" value={email} placeholder={t('as2.fb.emailPh')} onChange={(e) => setEmail(e.target.value)} />
+      <input type="text" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} aria-hidden="true" style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
+      <button className="btn sm sky" disabled={text.trim().length < 5 || state === 'sending'} onClick={send}>
+        <Icon name="share" size={15} />{state === 'sending' ? t('as2.fb.sending') : t('as2.fb.send')}
+      </button>
+      {state === 'sent' && <div className="ai-note">{t('as2.fb.sent')}</div>}
+      {state === 'error429' && <div className="ai-note">{t('as2.fb.tooMany')}</div>}
+      {(state === 'fallback' || state === 'error') && (
+        <div className="ai-note">
+          {t('as2.fb.fallback')} <a href={mailto()}>{t('as2.fb.openMail')}</a>
+        </div>
+      )}
     </div>
   );
 }

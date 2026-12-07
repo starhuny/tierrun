@@ -18,12 +18,9 @@ export const emptyProfile = (name = '') => ({
 
 
 
-export default function Settings({ profile, user, mode, note, isSetup, setupTitle, hasFlights, onSave, onClose, onSample, onFlighty, onRemoveKE, onExport, onImport, onReset, onSignOut }) {
+export default function Settings({ profile, user, isSetup, setupTitle, onSave, onClose, onSample, onRemoveKE }) {
   const [p, setP] = useState(() => ({ ...emptyProfile(user?.name || ''), ...(profile || {}), base: { ...emptyProfile().base, ...(profile?.base || {}) } }));
   const [rules, setRules] = useState(() => mergeRules(profile?.rules));
-  const [imp, setImp] = useState('');
-  const [msg, setMsg] = useState(null);
-  const [confirmReset, setConfirmReset] = useState(false);
   const [editEnd, setEditEnd] = useState(false);
   const [askKE, setAskKE] = useState(false);
   const set = (patch) => setP((x) => ({ ...x, ...patch }));
@@ -53,16 +50,6 @@ export default function Settings({ profile, user, mode, note, isSetup, setupTitl
     const baseDate = !hasNums ? '' : changed || !profile?.baseDate ? todayISO() : profile.baseDate;
     const periodEnd = p.periodEnd || twoYearsEnd(p.periodStart);
     onSave({ ...p, base, baseDate, periodEnd, rules: diff, sample: false });
-  };
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(onExport());
-      setMsg(t('st.copied'));
-    } catch {
-      setMsg(t('st.copyBlocked'));
-      setImp(onExport());
-    }
   };
 
   const z = (keys) => keys.every((k) => !(+p.base[k] > 0));
@@ -207,26 +194,6 @@ export default function Settings({ profile, user, mode, note, isSetup, setupTitl
           ) : (
             <button className="btn sm ghost danger-t" onClick={() => setAskKE(true)}><Icon name="trash" size={15} />{t('st.removeKEFull')}</button>
           )
-        )}
-        {!isSetup && (
-          <div className="segcard">
-            <div className="sh">{t('st.data')}</div>
-            <div className="help" style={{ marginTop: -6 }}>{mode === 'artifact' ? t('st.savedMine') : mode === 'firebase' ? t('st.savedGoogle', { who: user?.email || user?.name || '' }) : note}</div>
-            <div className="row2">
-              <button className="btn sm" onClick={copy}><Icon name="copy" size={15} />{t('st.export')}</button>
-              {!hasFlights ? <button className="btn sm" onClick={onSample}>{t('st.sample')}</button> : <button className="btn sm" onClick={() => setImp((v) => (v ? '' : ' '))}>{t('st.import')}</button>}
-            </div>
-            {imp !== '' && (
-              <>
-                <textarea className="input" rows={4} value={imp.trim() ? imp : ''} placeholder={t('st.importPh')} onChange={(e) => setImp(e.target.value)} />
-                <button className="btn sm sky" onClick={() => { const ok = onImport(imp); setMsg(ok ? t('st.imported') : t('st.badFormat')); if (ok) setImp(''); }}>{t('st.replace')}</button>
-              </>
-            )}
-            {msg && <div className="ai-note">{msg}</div>}
-            {onFlighty && <button className="btn sm sky" onClick={onFlighty}><Icon name="plane" size={15} />{t('st.flighty')}</button>}
-            {confirmReset ? <button className="btn sm danger" onClick={onReset}>{t('st.resetConfirm')}</button> : <button className="btn sm danger" onClick={() => setConfirmReset(true)}><Icon name="trash" size={15} />{t('st.resetAll')}</button>}
-            {mode === 'firebase' && <button className="btn sm ghost" onClick={onSignOut}>{t('st.signOut')}</button>}
-          </div>
         )}
         <p className="help" style={{ margin: '4px 2px' }}>{t('st.disclaimer')}</p>
       </div>

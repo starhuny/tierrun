@@ -167,7 +167,6 @@ export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onAppS
             <Icon name="chev" size={16} />
           </button>
         ))}
-        {!wallet.some((w) => w.program === 'KE') && <button className="wmenu" onClick={onSettings}><Icon name="user" size={18} /><span>{t('w.dataAccount')}<small>{t('w.dataAccountSub')}</small></span><Icon name="chev" size={16} /></button>}
         {onFriends && <button className="wmenu" onClick={onFriends}><Icon name="user" size={18} />{t('w.friends')}<Icon name="chev" size={16} /></button>}
         {onAppSettings && <button className="wmenu" onClick={onAppSettings}><Icon name="gear" size={18} /><span>{t('as2.title')}<small>{t('as2.menuSub')}</small></span><Icon name="chev" size={16} /></button>}
       </div>
