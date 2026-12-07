@@ -299,7 +299,8 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
         return setTm(`${s.date.slice(5).replace('-', '/')} ${s.airline}${s.flightNo}(${s.from}→${s.to}) 편은 공항 운항 스케줄에 없어요. 시각은 직접 넣어 주세요.`);
       }
       onChange({ dep: r.dep, arr: r.arr, ...(r.arrOffset != null ? { arrOffset: r.arrOffset } : {}), sched: { dep: r.dep, arr: r.arr, arrOffset: r.arrOffset ?? null } });
-      setTm(`운항 스케줄 시각 ${[r.dep && `출발 ${r.dep}`, r.arr && `도착 ${r.arr}`].filter(Boolean).join(' · ')}을 채웠어요.${r.dep && r.arr ? '' : ' 나머지 시각은 직접 넣어 주세요.'}`);
+      const miss = !r.dep ? `${findAirport(s.from)?.city || s.from} 출발` : !r.arr ? `${findAirport(s.to)?.city || s.to} 도착` : '';
+      setTm(`운항 스케줄 시각 ${[r.dep && `출발 ${r.dep}`, r.arr && `도착 ${r.arr}`].filter(Boolean).join(' · ')}을 채웠어요.${miss ? ` ${miss} 시각은 한국 공항 자료에 없어 직접 넣어 주세요.` : ''}`);
     }, 400);
     return () => { live = false; clearTimeout(t); };
   }, [s.airline, s.flightNo, s.date, s.from, s.to]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -337,6 +338,18 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
         {s.from && s.to && <span className="faint" style={{ fontWeight: 600 }}>{s.from} → {s.to}</span>}
         {onRemove && <button className="icon-btn x" style={{ width: 32, height: 32 }} onClick={onRemove} aria-label="구간 삭제"><Icon name="close" size={15} /></button>}
       </div>
+      {/* 날짜를 먼저: 편명 조회·스케줄 시각이 날짜를 씀 */}
+      <div className="row2" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)' }}>
+        <label className="field">
+          <span>날짜</span>
+          <DateInput value={s.date} onChange={(v) => onChange({ date: v })} invalid={err.date} />
+        </label>
+        <label className="field">
+          <span>예약 등급 <span className="faint">(선택)</span></span>
+          <input className="input" value={s.cls} maxLength={1} placeholder="예: Q" style={{ textTransform: 'uppercase', fontWeight: 700 }} onChange={(ev) => onChange({ cls: ev.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })} />
+        </label>
+      </div>
+      {err.date && <div className="err-t">날짜를 넣어 주세요.</div>}
       <div className="row2" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)' }}>
         <label className="field">
           <span>항공사</span>
@@ -384,17 +397,6 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
         <AirportInput label="도착" value={s.to} onChange={(v) => onChange({ to: v })} />
       </div>
       {(err.from || err.to) && <div className="err-t">출발·도착 공항을 골라 주세요.</div>}
-      <div className="row2" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)' }}>
-        <label className="field">
-          <span>날짜</span>
-          <DateInput value={s.date} onChange={(v) => onChange({ date: v })} invalid={err.date} />
-        </label>
-        <label className="field">
-          <span>예약 등급 <span className="faint">(선택)</span></span>
-          <input className="input" value={s.cls} maxLength={1} placeholder="예: Q" style={{ textTransform: 'uppercase', fontWeight: 700 }} onChange={(ev) => onChange({ cls: ev.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })} />
-        </label>
-      </div>
-      {err.date && <div className="err-t">날짜를 넣어 주세요.</div>}
       <div className="field">
         <span>좌석 등급</span>
         <Seg small light options={CABINS.map((c) => [c.id, c.name])} value={s.cabin || 'Y'} onChange={(v) => onChange(s.cls ? { cabin: v } : { cabin: v, rate: CABIN[v].rate })} />
