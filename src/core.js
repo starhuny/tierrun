@@ -2,6 +2,7 @@ import { geoDistance } from 'd3-geo';
 import { findAirport } from './airports.js';
 import { KE_ROUTE_MILES, KE_CLASS_RATES, AIRLINE, DEFAULT_RULES, cabinFromClass } from './skypass.js';
 import { spFor, methodFor } from './alaska.js';
+import { getLang, locale, dateLabel } from './i18n.js';
 
 /* ───────── 날짜·숫자 ───────── */
 export const pad = (n) => String(n).padStart(2, '0');
@@ -22,10 +23,11 @@ export function fmtDate(s, { year = 'auto', weekday = true } = {}) {
   if (!s) return '';
   const d = parseISO(s);
   const showYear = year === true || (year === 'auto' && d.getFullYear() !== new Date().getFullYear());
+  if (getLang() !== 'ko') return dateLabel(d, { year: showYear, weekday });
   return `${showYear ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일${weekday ? ` (${WD[d.getDay()]})` : ''}`;
 }
 export const fmtDot = (s) => (s ? s.replaceAll('-', '.') : '');
-export const fmtNum = (n) => (n == null || Number.isNaN(n) ? '–' : Math.round(n).toLocaleString('ko-KR'));
+export const fmtNum = (n) => (n == null || Number.isNaN(n) ? '–' : Math.round(n).toLocaleString(locale()));
 export const fmtWon = (n) => (n == null || Number.isNaN(n) ? '–' : '₩' + Math.round(n).toLocaleString('ko-KR'));
 export function fmtWonShort(n) {
   if (n == null || Number.isNaN(n)) return '–';

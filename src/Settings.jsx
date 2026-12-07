@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { TIERS, DEFAULT_RULES } from './skypass.js';
 import { todayISO, mergeRules, fmtNum, BASE_KEYS } from './core.js';
-import { Icon, NumInput, DateInput } from './ui.jsx';
+import { Icon, NumInput, DateInput, Seg } from './ui.jsx';
+import { t, LANGS, LANG_PICKER, getLang, setLang } from './i18n.js';
 
 const twoYearsEnd = (start) => {
   if (!start) return '';
@@ -95,6 +96,12 @@ export default function Settings({ profile, user, mode, note, isSetup, setupTitl
           </div>
         )}
         <label className="field"><span>이름</span><input className="input" value={p.name} placeholder="표시할 이름" onChange={(e) => set({ name: e.target.value })} /></label>
+        {(LANG_PICKER || getLang() !== 'ko') && (
+          <div className="field">
+            <span>{t('settings.language')}</span>
+            <Seg options={LANGS.map((l) => [l.id, l.label])} value={getLang()} onChange={setLang} />
+          </div>
+        )}
 
         <div className="field">
           <span>현재 등급</span>

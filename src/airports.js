@@ -1,3 +1,4 @@
+import { getLang } from './i18n.js';
 import { WORLD_RAW } from './airports-world.js';
 
 // 공항 데이터: 코드|도시(한글)|공항명(한글)|도시(영문)|국가|위도|경도
@@ -236,6 +237,15 @@ const parse = (raw) => raw.trim().split('\n').map((line) => {
 export const AIRPORTS = [...parse(RAW), ...parse(WORLD_RAW)];
 
 export const AIRPORT = Object.fromEntries(AIRPORTS.map((a) => [a.code, a]));
+
+// 화면에 보일 도시 이름 (한국어는 한글, 일본어는 일본어 이름이 있으면, 나머지는 영문)
+const CITY_JA = {}; // 3단계에서 채움: { ICN: 'ソウル(仁川)', ... }
+export function cityName(a) {
+  if (!a) return '';
+  const l = getLang();
+  if (l === 'ko') return a.city;
+  return (l === 'ja' && CITY_JA[a.code]) || a.en || a.city;
+}
 
 export function findAirport(code) {
   return code ? AIRPORT[String(code).toUpperCase()] || null : null;

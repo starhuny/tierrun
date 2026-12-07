@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { initStore, EMPTY_STATE, useLocalGuest } from './store.js';
 import { aiAvailable } from './ai.js';
@@ -893,11 +894,11 @@ export default function App() {
 
   const tabsDef = [
     ...(mobile
-      ? [['flights', '항공편', 'list'], ['map', '지도', 'globe'], ['tier', '등급', 'medal'], ['cost', '단가', 'won']]
-      : [['flights', '내 항공편', 'list'], ['tier', '등급 현황', 'medal'], ['cost', '단가', 'won']]),
+      ? [['flights', t('tab.flights'), 'list'], ['map', t('tab.map'), 'globe'], ['tier', t('tab.tier'), 'medal'], ['cost', t('tab.cost'), 'won']]
+      : [['flights', t('tab.flightsLong'), 'list'], ['tier', t('tab.tierLong'), 'medal'], ['cost', t('tab.cost'), 'won']]),
   ];
   const tabbar = !view && (
-    <nav className="tabbar" aria-label="메인 메뉴">
+    <nav className="tabbar" aria-label={t('nav.main')}>
       <div className="tabs">
         {tabsDef.map(([id, label, icon]) => (
           <button key={id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); scrollRef.current?.scrollTo?.(0, 0); }} aria-current={tab === id ? 'page' : undefined}>
@@ -906,11 +907,11 @@ export default function App() {
           </button>
         ))}
       </div>
-      <button className="fab" onClick={onFab} aria-label="추가" aria-expanded={addMenu}><Icon name="plus" size={26} stroke={2.4} /></button>
+      <button className="fab" onClick={onFab} aria-label={t('nav.add')} aria-expanded={addMenu}><Icon name="plus" size={26} stroke={2.4} /></button>
       {addMenu && (
         <div className="add-menu" role="menu">
-          <button role="menuitem" onClick={() => { setAddMenu(false); addNew(); }}><Icon name="plane" size={18} />항공편 추가</button>
-          <button role="menuitem" onClick={() => { setAddMenu(false); setStack({ name: 'stay' }); }}><Icon name="bed" size={18} />숙박 추가</button>
+          <button role="menuitem" onClick={() => { setAddMenu(false); addNew(); }}><Icon name="plane" size={18} />{t('nav.addFlight')}</button>
+          <button role="menuitem" onClick={() => { setAddMenu(false); setStack({ name: 'stay' }); }}><Icon name="bed" size={18} />{t('nav.addStay')}</button>
         </div>
       )}
     </nav>
