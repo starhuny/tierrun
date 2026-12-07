@@ -21,12 +21,22 @@ export const PROGRAM_LIST = Object.values(PROGRAMS);
 export const allianceLabel = (a) => (a === 'OW' || a === 'SA' || a === 'ST' ? t(`alliance.${a}`) : a === 'HOTEL' ? t('alliance.hotel') : t('alliance.domestic'));
 
 // 예전 사용자(지갑 없음)는 스카이패스 하나. 처음 설정에서 알래스카만 고르면 스카이패스 없이 시작
-export function walletOf(profile) {
+function rawWallet(profile) {
   if (!profile) return [];
   const w = profile.wallet;
   if (!Array.isArray(w)) return [{ program: 'KE' }];
   return w.filter((x) => PROGRAMS[x?.program] && !PROGRAMS[x.program].soon);
 }
+// 실험실: 호텔(아코르) 기능. 꺼져 있으면 지갑·목록·지도에서 숨김 (기록은 그대로 둠)
+// 예전 사용자는 불러올 때 아코르를 쓰고 있었으면 켜 둠 (App.jsx loadFrom)
+export const hotelsOn = (profile) => profile?.labs?.hotels ?? rawWallet(profile).some((w) => PROGRAMS[w.program].hotel);
+// { all: true } 면 숨긴 것까지 (지갑을 저장할 때)
+export function walletOf(profile, { all } = {}) {
+  const w = rawWallet(profile);
+  return all || hotelsOn(profile) ? w : w.filter((x) => !PROGRAMS[x.program].hotel);
+}
+// 추가할 수 있는 프로그램 목록 (호텔이 꺼져 있으면 아코르 빼고)
+export const programList = (profile) => PROGRAM_LIST.filter((p) => !p.hotel || hotelsOn(profile));
 export const progEntry = (profile, id) => walletOf(profile).find((p) => p.program === id) || null;
 export const hasProgram = (profile, id) => !!progEntry(profile, id);
 

@@ -1043,4 +1043,17 @@ export default {
   'im.g.OW': "ワンワールド(アラスカ)",
   'im.csvEmpty': "CSVにフライトがありません。",
   'im.csvNotFlighty': "Flightyからエクスポートしたファイルではないようです。(Date・Airline・Flight・From・To列がありません)",
+  // 앱 설정
+  'as2.title': "アプリ設定",
+  'as2.kicker': "言語・ラボ",
+  'as2.menuSub': "言語・ラボ機能",
+  'as2.auto': "自動",
+  'as2.autoHelp': (v) => `自動は端末の言語に合わせます（現在：${v.lang}）。韓国語・英語・日本語以外は英語で表示します。`,
+  'as2.labs': "ラボ",
+  'as2.labsHelp': "開発中の機能です。オンにするとすぐ試せます。",
+  'as2.hotels': "ホテル（Accor ALL）",
+  'as2.hotelsSub': "ステータスカード・宿泊記録・地図。オフにしても記録は消えません。",
+  'as2.needProfile': "ステータスを1つ追加するとオンにできます。",
+  'as2.hotelsOn': "ホテル機能をオンにしました",
+  'as2.hotelsOff': "ホテル機能をオフにしました。記録はそのままです",
 };

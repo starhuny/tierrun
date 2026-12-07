@@ -822,3 +822,12 @@ select.input { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .yir-cat.me .yc-note { color: #7a5a10; }
 .yc-v { margin-top: 10px; font-size: 14px; }
 .yc-name { display: block; font-size: 12px; font-weight: 700; color: #7a5a10; }
+
+/* 앱 설정: 실험실 스위치 */
+.labrow { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 14px; border-radius: 14px; background: var(--bg-2); color: var(--ink); }
+.labrow b { display: block; font-size: 14px; }
+.labrow small { display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); margin-top: 2px; line-height: 1.4; }
+.sw { position: relative; width: 46px; height: 28px; border-radius: 99px; background: var(--line-2); transition: background .2s; flex: none; }
+.sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.sw.on { background: var(--sky, #3b82f6); }
+.sw.on::after { transform: translateX(18px); }

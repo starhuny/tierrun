@@ -1043,4 +1043,17 @@ export default {
   'im.g.OW': "oneworld (Alaska)",
   'im.csvEmpty': "The CSV has no flights.",
   'im.csvNotFlighty': "This doesn't look like a Flighty export. (Missing Date, Airline, Flight, From or To columns)",
+  // 앱 설정
+  'as2.title': "App settings",
+  'as2.kicker': "Language · Labs",
+  'as2.menuSub': "Language · Labs",
+  'as2.auto': "Auto",
+  'as2.autoHelp': (v) => `Auto follows your device language (now ${v.lang}). Other languages show in English.`,
+  'as2.labs': "Labs",
+  'as2.labsHelp': "Features still in the works. Turn them on to try them early.",
+  'as2.hotels': "Hotels (Accor ALL)",
+  'as2.hotelsSub': "Status card, stays and map. Turning it off keeps your records.",
+  'as2.needProfile': "Add a status program first to turn this on.",
+  'as2.hotelsOn': "Hotels turned on",
+  'as2.hotelsOff': "Hotels turned off. Your records are kept",
 };

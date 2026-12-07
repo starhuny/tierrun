@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TIERS, TIER, DEFAULT_RULES } from './skypass.js';
 import { todayISO, mergeRules, fmtNum, BASE_KEYS } from './core.js';
 import { Icon, NumInput, DateInput, Seg } from './ui.jsx';
-import { t, LANGS, LANG_PICKER, getLang, setLang } from './i18n.js';
+import { t } from './i18n.js';
 
 const twoYearsEnd = (start) => {
   if (!start) return '';
@@ -96,12 +96,6 @@ export default function Settings({ profile, user, mode, note, isSetup, setupTitl
           </div>
         )}
         <label className="field"><span>{t('w.name')}</span><input className="input" value={p.name} placeholder={t('w.namePh')} onChange={(e) => set({ name: e.target.value })} /></label>
-        {(LANG_PICKER || getLang() !== 'ko') && (
-          <div className="field">
-            <span>{t('settings.language')}</span>
-            <Seg options={LANGS.map((l) => [l.id, l.label])} value={getLang()} onChange={setLang} />
-          </div>
-        )}
 
         <div className="field">
           <span>{t('st.curTier')}</span>

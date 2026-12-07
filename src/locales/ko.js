@@ -1045,4 +1045,17 @@ export default {
   'im.g.OW': "원월드 (알래스카)",
   'im.csvEmpty': "CSV에 항공편이 없어요.",
   'im.csvNotFlighty': "Flighty에서 내보낸 CSV가 아닌 것 같아요. (Date·Airline·Flight·From·To 열이 없어요)",
+  // 앱 설정
+  'as2.title': "앱 설정",
+  'as2.kicker': "언어 · 실험실",
+  'as2.menuSub': "언어 · 실험실 기능",
+  'as2.auto': "자동",
+  'as2.autoHelp': (v) => `자동은 기기 언어를 따라요. 지금은 ${v.lang}. 한국어·영어·일본어가 아니면 영어로 보여요.`,
+  'as2.labs': "실험실",
+  'as2.labsHelp': "아직 다듬는 중인 기능이에요. 켜면 바로 써 볼 수 있어요.",
+  'as2.hotels': "호텔 (아코르 ALL)",
+  'as2.hotelsSub': "등급 카드·숙박 기록·지도. 꺼도 기록은 지워지지 않아요.",
+  'as2.needProfile': "등급을 하나 추가하면 켤 수 있어요.",
+  'as2.hotelsOn': "호텔 기능을 켰어요",
+  'as2.hotelsOff': "호텔 기능을 껐어요. 기록은 그대로 있어요",
 };

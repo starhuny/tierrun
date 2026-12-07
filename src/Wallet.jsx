@@ -7,7 +7,7 @@ import {
   AS_TIERS, AS_TIER, METHODS, METHOD, MILESTONES, CAT, METHOD_FROM_YEAR, EXAMPLES,
   asSummary, asYear, compareMethods, tierBySP, spFor, isOneworld, asCategory, msLabel,
 } from './alaska.js';
-import { PROGRAMS, PROGRAM_LIST, walletOf, allianceLabel } from './wallet.js';
+import { PROGRAMS, PROGRAM_LIST, walletOf, allianceLabel, programList } from './wallet.js';
 import { Icon, AirlineMark, Bar, Seg, NumInput, Ring, CardFace } from './ui.jsx';
 import { acFace } from './Accor.jsx';
 export { CardFace };
@@ -70,7 +70,7 @@ export function SetupStart({ user, onNext, onSample }) {
         <div className="field">
           <span>{t('w.pickLabel')} <span className="faint">{t('w.pickMany')}</span></span>
           <div className="spick">
-            {PROGRAM_LIST.map((p) => {
+            {programList(null).map((p) => {
               const on = pick.includes(p.id);
               return (
                 <button key={p.id} type="button" className={`${on ? 'on' : ''} ${p.soon ? 'soon' : ''}`} disabled={p.soon} onClick={() => toggle(p.id)} aria-pressed={on}>
@@ -98,7 +98,7 @@ export function SetupStart({ user, onNext, onSample }) {
 }
 
 /* ───────── 지갑 ───────── */
-export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onEditProgram, onFriends, onReorder, onRename, onClose }) {
+export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onAppSettings, onEditProgram, onFriends, onReorder, onRename, onClose }) {
   const wallet = walletOf(ctx.profile);
   const [edit, setEdit] = useState(false);
   const shown = ctx.profile?.name || user?.name || '';
@@ -108,7 +108,7 @@ export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onEdit
     if (v && v !== ctx.profile?.name) onRename?.(v);
     setNm(null);
   };
-  const missing = PROGRAM_LIST.filter((p) => !wallet.some((w) => w.program === p.id));
+  const missing = programList(ctx.profile).filter((p) => !wallet.some((w) => w.program === p.id));
   return (
     <div className="fade-in">
       <div className="dhead">
@@ -169,6 +169,7 @@ export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onEdit
         ))}
         {!wallet.some((w) => w.program === 'KE') && <button className="wmenu" onClick={onSettings}><Icon name="user" size={18} /><span>{t('w.dataAccount')}<small>{t('w.dataAccountSub')}</small></span><Icon name="chev" size={16} /></button>}
         {onFriends && <button className="wmenu" onClick={onFriends}><Icon name="user" size={18} />{t('w.friends')}<Icon name="chev" size={16} /></button>}
+        {onAppSettings && <button className="wmenu" onClick={onAppSettings}><Icon name="gear" size={18} /><span>{t('as2.title')}<small>{t('as2.menuSub')}</small></span><Icon name="chev" size={16} /></button>}
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ import { WalletView, TierAddView, AlaskaView, SetupStart, ProgSwitch } from './W
 import { AccorAddView, AccorView, StayForm } from './Accor.jsx';
 import { dailyFx, cachedFx, effectiveEur } from './fx.js';
 import { DEFAULT_EUR, isZhStay, isBonusStay, makeZhStay, makeBonusStay } from './accor.js';
-import { walletOf, progEntry, hasProgram, allianceOf } from './wallet.js';
+import { walletOf, progEntry, hasProgram, allianceOf, hotelsOn } from './wallet.js';
 import { flightSP } from './alaska.js';
 
 // 초대 링크(?f=토큰)로 들어오면 로그인 전까지 기억해 두고 주소에서는 지움
@@ -33,6 +33,7 @@ import { flightSP } from './alaska.js';
   } catch { /* 무시 */ }
 })();
 import Settings, { emptyProfile } from './Settings.jsx';
+import AppSettings from './AppSettings.jsx';
 import { FlightsView, DetailView, TierView, CostView, Head, MapStrip } from './views.jsx';
 import { Icon, Avatar } from './ui.jsx';
 
@@ -117,6 +118,10 @@ export default function App({ lang }) {
         for (const f of ac0.fast || []) if (f?.date && +f.nights > 0) add.push(makeBonusStay(f.date, uid(), f.label || t('stay.bonusNights'), +f.nights));
         s.stays = [...(s.stays || []), ...add];
         s.profile = { ...s.profile, wallet: w0.map((w) => (w === ac0 ? { ...w, zh: false, zhDate: '', fast: [] } : w)) };
+      }
+      // 호텔이 실험실 기능이 되기 전부터 아코르를 쓰던 사람은 켜 둠
+      if (s.profile && s.profile.labs?.hotels === undefined && ((w0 || []).some((w) => w.program === 'ALL') || (s.stays || []).length)) {
+        s.profile = { ...s.profile, labs: { ...(s.profile.labs || {}), hotels: true } };
       }
       setState(s);
       loaded.current = true;
@@ -261,13 +266,19 @@ export default function App({ lang }) {
   const asProg = progEntry(profile, 'AS');
   const acRaw = progEntry(profile, 'ALL');
   const acProg = acRaw ? { ...acRaw, eur: effectiveEur(acRaw, fx, DEFAULT_EUR) } : null;
-  const stays = state.stays || [];
+  const hotels = hotelsOn(profile);
+  const stays = hotels ? state.stays || [] : [];
   const ctx = { flights, trips, profile, today, user: ad?.user, together, friends, asProg, acProg, stays };
   const [alliance, setAlliance] = useState('ALL');
   const [setupPick, setSetupPick] = useState(null); // 처음 설정: { name, programs }
   const [tierProg, setTierProg] = useState(null); // 등급 현황 탭에서 보는 프로그램 (없으면 지갑 첫 카드)
   // ── 티어 지갑 ──
-  const setWallet = (fn) => setState((s) => ({ ...s, profile: { ...s.profile, wallet: fn(walletOf(s.profile)) } }));
+  // 숨긴 프로그램(실험실에서 끈 호텔)은 뒤에 그대로 붙여 둠
+  const setWallet = (fn) => setState((s) => {
+    const shown = walletOf(s.profile);
+    const hidden = walletOf(s.profile, { all: true }).filter((x) => !shown.includes(x));
+    return { ...s, profile: { ...s.profile, wallet: [...fn(shown), ...hidden] } };
+  });
   // 지갑 카드·맨 위 띠를 누르면 등급 현황 탭에서 그 프로그램을 보여줌
   const openProgram = (id) => {
     setTierProg(id);
@@ -281,7 +292,7 @@ export default function App({ lang }) {
     setState((s) => {
       // 처음 설정에서 알래스카만 고른 경우: 스카이패스 없이 프로필을 만듦
       const base = s.profile || { ...emptyProfile(setupPick?.name || ad?.user?.name || ''), tier: 'SKYPASS', wallet: [] };
-      const w = walletOf(base);
+      const w = walletOf(base, { all: true });
       const next = w.some((x) => x.program === entry.program) ? w.map((x) => (x.program === entry.program ? entry : x)) : [...w, entry];
       return { ...s, profile: { ...base, wallet: next }, flights: s.flights.map((f) => (conv.has(f.id) ? { ...f, program: entry.program, credit: 'NONE' } : f)) };
     });
@@ -301,7 +312,7 @@ export default function App({ lang }) {
   const removeTier = (program) => {
     setState((s) => ({
       ...s,
-      profile: { ...s.profile, wallet: walletOf(s.profile).filter((x) => x.program !== program) },
+      profile: { ...s.profile, wallet: walletOf(s.profile, { all: true }).filter((x) => x.program !== program) },
       flights: program === 'KE' || program === 'ALL' ? s.flights : s.flights.map((f) => (f.program === program ? { ...f, program: 'KE', credit: defaultCredit(f.airline) } : f)),
     }));
     setTierProg(null);
@@ -330,7 +341,7 @@ export default function App({ lang }) {
   const addNew = () => setStack({ name: 'form' });
   // + 버튼: 아코르가 지갑에 있으면 항공편·숙박 중 고르기
   const [addMenu, setAddMenu] = useState(false);
-  const onFab = () => (acProg || (state.stays || []).length ? setAddMenu((v) => !v) : addNew());
+  const onFab = () => (acProg || stays.length ? setAddMenu((v) => !v) : addNew());
   const saveStay = (st) => {
     setState((s) => {
       const list = s.stays || [];
@@ -722,6 +733,21 @@ export default function App({ lang }) {
         }}
       />
     );
+  } else if (view?.name === 'appSettings') {
+    content = (
+      <AppSettings
+        profile={profile}
+        onHotels={(on) => {
+          setState((s) => ({ ...s, profile: { ...s.profile, labs: { ...(s.profile?.labs || {}), hotels: on } } }));
+          if (!on) {
+            if (alliance === 'HOTEL') setAlliance('ALL');
+            if (tierProg === 'ALL') setTierProg(null);
+          }
+          say(on ? t('as2.hotelsOn') : t('as2.hotelsOff'));
+        }}
+        onClose={() => setStack({ name: 'wallet' })}
+      />
+    );
   } else if (view?.name === 'wallet') {
     content = (
       <WalletView
@@ -731,6 +757,7 @@ export default function App({ lang }) {
         onOpen={openProgram}
         onAdd={addProgram}
         onSettings={() => setStack({ name: 'settings' })}
+        onAppSettings={() => setStack({ name: 'appSettings' })}
         onEditProgram={(id) => setStack({ name: 'tieradd', program: id, from: 'wallet' })}
         onFriends={social ? () => { loadFriends(true); setStack({ name: 'friends' }); } : null}
         onReorder={(w) => { setWallet(() => w); say(t('wallet.reordered')); }}
