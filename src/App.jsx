@@ -480,7 +480,7 @@ export default function App() {
 
   // 친구·지갑 화면은 맨 위부터
   useEffect(() => {
-    if (['friend', 'friends', 'wallet', 'tieradd'].includes(stack?.name)) scrollRef.current?.scrollTo?.(0, 0);
+    if (['friend', 'friends', 'wallet', 'tieradd', 'yir'].includes(stack?.name)) scrollRef.current?.scrollTo?.(0, 0);
   }, [stack?.name, stack?.uid]);
 
   // 저장한 항공편의 편명·구간을 공용 기록에 보탬 (다른 사용자가 같은 편명을 넣으면 바로 채워짐)
@@ -635,7 +635,7 @@ export default function App() {
   const onMap = mobile && tab === 'map' && !view;
   const avatar = <Avatar user={ad?.user} name={profile?.name} onClick={() => setStack({ name: 'wallet' })} />;
   const yirBanner = evYear && !profile?.sample && flights.some((f) => f.date < today) ? (
-    <button className="banner yir-banner" onClick={() => { setTab('yir'); scrollRef.current?.scrollTo?.(0, 0); }}><Icon name="trophy" size={16} /><span><b>{evYear} 올해의 마일런</b>이 열렸어요 · 12월 한정</span><Icon name="chev" size={16} style={{ marginLeft: 'auto' }} /></button>
+    <button className="banner yir-banner" onClick={() => setStack({ name: 'yir' })}><Icon name="trophy" size={16} /><span><b>{evYear} 올해의 마일런</b>이 열렸어요 · 12월 한정</span><Icon name="chev" size={16} style={{ marginLeft: 'auto' }} /></button>
   ) : null;
   const banner0 =
     profile?.sample ? (
@@ -823,12 +823,18 @@ export default function App() {
     } else {
       content = <>{head}<div className="empty"><p>지갑에 등급이 없어요.</p><button className="btn primary" onClick={() => setStack({ name: 'wallet' })}>지갑 열기</button></div><FriendsSection ctx={ctx} box={friendsBox} /></>;
     }
-  } else if (tab === 'yir' && evYear) {
+  } else if (view?.name === 'yir' && evYear) {
     content = (
       <YearView
         ctx={ctx}
         year={evYear}
-        head={<Head title={`${evYear} 올해의 마일런`} right={avatar} />}
+        head={
+          <div className="dhead">
+            <span className="mark" style={{ background: 'linear-gradient(135deg,#f5c34b,#e0962b)', color: '#3b2a00' }}><Icon name="trophy" size={17} /></span>
+            <div><div className="k">12월 한정</div><h2>{evYear} 올해의 마일런</h2></div>
+            <button className="icon-btn" onClick={() => setStack(null)} aria-label="닫기"><Icon name="close" size={18} /></button>
+          </div>
+        }
         board={ad?.yir && ad?.user ? ad.yir : null}
       />
     );
@@ -865,13 +871,12 @@ export default function App() {
     ...(mobile
       ? [['flights', '항공편', 'list'], ['map', '지도', 'globe'], ['tier', '등급', 'medal'], ['cost', '단가', 'won']]
       : [['flights', '내 항공편', 'list'], ['tier', '등급 현황', 'medal'], ['cost', '단가', 'won']]),
-    ...(evYear ? [['yir', mobile ? `${evYear}` : `${evYear} 결산`, 'trophy']] : []),
   ];
   const tabbar = !view && (
     <nav className="tabbar" aria-label="메인 메뉴">
       <div className="tabs">
         {tabsDef.map(([id, label, icon]) => (
-          <button key={id} className={`${tab === id ? 'on' : ''}${id === 'yir' ? ' ev' : ''}`} onClick={() => { setTab(id); scrollRef.current?.scrollTo?.(0, 0); }} aria-current={tab === id ? 'page' : undefined}>
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); scrollRef.current?.scrollTo?.(0, 0); }} aria-current={tab === id ? 'page' : undefined}>
             <Icon name={icon} size={21} />
             {label}
           </button>
