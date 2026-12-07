@@ -10,7 +10,7 @@ export const PROGRAMS = {
   AS: { id: 'AS', name: '알래스카 Atmos 리워드', short: '알래스카', airline: 'AS', alliance: 'OW' },
   ALL: { id: 'ALL', name: '아코르 ALL', short: '아코르', airline: 'ALL', alliance: 'HOTEL', hotel: true },
   JL: { id: 'JL', name: '일본항공 JAL 마일리지뱅크', short: 'JAL', airline: 'JL', alliance: 'OW', soon: true },
-  CX: { id: 'CX', name: '캐세이퍼시픽 마르코폴로 클럽', short: '캐세이', airline: 'CX', alliance: 'OW', soon: true },
+  CX: { id: 'CX', name: '캐세이퍼시픽 Cathay 멤버십', short: '캐세이', airline: 'CX', alliance: 'OW', soon: true },
   SQ: { id: 'SQ', name: '싱가포르항공 크리스플라이어', short: '싱가포르항공', airline: 'SQ', alliance: 'SA', soon: true },
   TK: { id: 'TK', name: '터키항공 Miles&Smiles', short: '터키항공', airline: 'TK', alliance: 'SA', soon: true },
   WE: { id: 'WE', name: '파라타항공 클럽 파라타', short: '파라타', airline: 'WE', alliance: null, soon: true },

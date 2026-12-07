@@ -1081,7 +1081,7 @@ export default {
   // 지원 예정 프로그램
   'p.JL.name': "日本航空 JALマイレージバンク",
   'p.JL.short': "JAL",
-  'p.CX.name': "キャセイパシフィック マルコポーロクラブ",
+  'p.CX.name': "キャセイパシフィック Cathayメンバーシップ",
   'p.CX.short': "キャセイ",
   'p.SQ.name': "シンガポール航空 クリスフライヤー",
   'p.SQ.short': "シンガポール航空",

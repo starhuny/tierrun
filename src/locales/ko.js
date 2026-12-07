@@ -1083,7 +1083,7 @@ export default {
   // 지원 예정 프로그램
   'p.JL.name': "일본항공 JAL 마일리지뱅크",
   'p.JL.short': "JAL",
-  'p.CX.name': "캐세이퍼시픽 마르코폴로 클럽",
+  'p.CX.name': "캐세이퍼시픽 Cathay 멤버십",
   'p.CX.short': "캐세이",
   'p.SQ.name': "싱가포르항공 크리스플라이어",
   'p.SQ.short': "싱가포르항공",

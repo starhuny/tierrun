@@ -1081,7 +1081,7 @@ export default {
   // 지원 예정 프로그램
   'p.JL.name': "Japan Airlines JAL Mileage Bank",
   'p.JL.short': "JAL",
-  'p.CX.name': "Cathay Pacific Marco Polo Club",
+  'p.CX.name': "Cathay Pacific Cathay membership",
   'p.CX.short': "Cathay",
   'p.SQ.name': "Singapore Airlines KrisFlyer",
   'p.SQ.short': "Singapore",
