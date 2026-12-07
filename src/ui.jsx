@@ -1,6 +1,7 @@
+import { t } from './i18n.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AIRLINE, RATE_STOPS } from './skypass.js';
-import { findAirport, searchAirports } from './airports.js';
+import { findAirport, searchAirports, cityName, airportName } from './airports.js';
 
 const P = {
   search: 'M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM20 20l-4.6-4.6',
@@ -86,7 +87,7 @@ export function Bar({ conf = 0, plan = 0, thin, done }) {
   const c = Math.max(0, Math.min(1, conf)) * 100;
   const p = Math.max(0, Math.min(1, conf + plan)) * 100;
   return (
-    <div className={`bar ${thin ? 'thin' : ''}`} role="img" aria-label={`확정 ${Math.round(c)}%, 예정 포함 ${Math.round(p)}%`}>
+    <div className={`bar ${thin ? 'thin' : ''}`} role="img" aria-label={t('ui.barAria', { c: Math.round(c), p: Math.round(p) })}>
       {p > c && <i className="plan" style={{ width: `${p}%` }} />}
       <i className={`conf ${done ? 'done' : ''}`} style={{ width: `${c}%` }} />
     </div>
@@ -131,24 +132,24 @@ export function RateSlider({ value, onChange }) {
   return (
     <div className="rate">
       <div className="top">
-        <span className="lab">적립률 {custom && <span className="custom-tag">· 직접 입력</span>}</span>
+        <span className="lab">{t('ui.rate')} {custom && <span className="custom-tag">{t('ui.rateCustom')}</span>}</span>
         <label className="rate-num">
           <input
             inputMode="decimal"
-            aria-label="적립률 직접 입력"
+            aria-label={t('ui.rateInput')}
             value={text}
             onFocus={(e) => e.target.select()}
             onChange={(e) => {
-              const t = e.target.value.replace(/[^0-9.]/g, '');
-              setText(t);
-              if (t !== '' && !Number.isNaN(+t)) onChange(Math.min(300, +t));
+              const v2 = e.target.value.replace(/[^0-9.]/g, '');
+              setText(v2);
+              if (v2 !== '' && !Number.isNaN(+v2)) onChange(Math.min(300, +v2));
             }}
             onBlur={() => setText(String(v))}
           />
           <b>%</b>
         </label>
       </div>
-      <input type="range" min={0} max={RATE_STOPS.length - 1} step={1} value={idx} style={{ '--p': `${pct}%` }} aria-label="적립률" onChange={(e) => onChange(RATE_STOPS[+e.target.value])} />
+      <input type="range" min={0} max={RATE_STOPS.length - 1} step={1} value={idx} style={{ '--p': `${pct}%` }} aria-label={t('ui.rate')} onChange={(e) => onChange(RATE_STOPS[+e.target.value])} />
       <div className="ticks">
         {RATE_STOPS.map((s) => (
           <button type="button" key={s} className={s === v ? 'on' : ''} onClick={() => onChange(s)}>
@@ -183,7 +184,7 @@ export function AirportInput({ label, value, onChange, autoFocus }) {
       <input
         className="input"
         autoFocus={autoFocus}
-        placeholder="도시·공항·코드"
+        placeholder={t('ui.apPh')}
         value={open ? q : ap ? `${ap.code} ${ap.city}` : value || ''}
         onFocus={() => {
           setOpen(true);
@@ -216,8 +217,8 @@ export function AirportInput({ label, value, onChange, autoFocus }) {
           {results.map((a, i) => (
             <button type="button" key={a.code} className={i === hi ? 'hi' : ''} onPointerDown={(e) => e.preventDefault()} onClick={() => pick(a)}>
               <b>{a.code}</b>
-              <span>{a.city}</span>
-              <small>{a.name}</small>
+              <span>{cityName(a)}</span>
+              <small>{airportName(a)}</small>
             </button>
           ))}
         </div>
@@ -282,7 +283,7 @@ export function Seg({ options, value, onChange, small, light }) {
 export function Avatar({ user, name, onClick }) {
   const n = (user?.name || name || '').trim();
   return (
-    <button className="avatar" onClick={onClick} aria-label="내 정보·설정">
+    <button className="avatar" onClick={onClick} aria-label={t('ui.profile')}>
       {user?.photo ? <img src={user.photo} alt="" referrerPolicy="no-referrer" /> : n ? n.slice(0, 1) : <Icon name="user" size={18} />}
     </button>
   );
@@ -290,7 +291,7 @@ export function Avatar({ user, name, onClick }) {
 
 // iOS에서도 칸 밖으로 넘치지 않는 날짜·시간 입력 (비어 있으면 안내 문구 표시)
 export function DateInput({ value, onChange, type = 'date', placeholder, invalid, ...rest }) {
-  const ph = placeholder ?? (type === 'time' ? '--:--' : '날짜 선택');
+  const ph = placeholder ?? (type === 'time' ? '--:--' : t('ui.pickDate'));
   return (
     <span className={`dtw ${value ? '' : 'blank'}`}>
       <input className="input num" type={type} value={value || ''} onChange={(e) => onChange(e.target.value)} style={invalid ? { borderColor: 'var(--danger)' } : null} {...rest} />

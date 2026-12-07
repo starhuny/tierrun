@@ -1,6 +1,6 @@
 import { t } from './i18n.js';
 import { useMemo, useState } from 'react';
-import { aircraftFamily } from './aircraft.js';
+import { aircraftFamily, acFamilyLabel } from './aircraft.js';
 import { fmtDate, fmtNum, sortFlights, earnedMiles } from './core.js';
 import { findAirport, cityName } from './airports.js';
 import { Icon, AirlineMark, Bar, Seg } from './ui.jsx';
@@ -86,7 +86,7 @@ export function AircraftView({ ctx, onOpen, onClose, onFriend }) {
 
       {st.families.map((g) => (
         <div key={g.name}>
-          <div className="section-h"><span>{g.name}</span><span className="faint num">{t('ac.times', { n: g.count })}</span></div>
+          <div className="section-h"><span>{acFamilyLabel(g.name)}</span><span className="faint num">{t('ac.times', { n: g.count })}</span></div>
           <div className="card ac-card">
             {g.types.map((ty) => {
               const isOpen = open === ty.name;

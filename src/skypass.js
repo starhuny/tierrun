@@ -239,8 +239,8 @@ export const ALLIANCES = [
 }));
 export const ALLIANCE = Object.fromEntries(ALLIANCES.map((a) => [a.id, a]));
 export const AIRLINE_GROUPS = [
-  ['대한항공 · 스카이팀', (a) => a.alliance === 'ST'],
-  ['원월드', (a) => a.alliance === 'OW'],
-  ['스타얼라이언스', (a) => a.alliance === 'SA'],
-  ['그 외', (a) => !a.alliance],
+  ['ST', (a) => a.alliance === 'ST'],
+  ['OW', (a) => a.alliance === 'OW'],
+  ['SA', (a) => a.alliance === 'SA'],
+  ['none', (a) => !a.alliance],
 ];

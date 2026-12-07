@@ -1,6 +1,7 @@
 // AI 자동 채우기
 //  - 아티팩트: Claude (sample 기능)
 //  - 배포 버전: /api/ai 서버 함수 (Gemini 또는 Claude API 키 필요)
+import { t, getLang } from './i18n.js';
 import { AIRLINES } from './skypass.js';
 
 let samplePromise = null;
@@ -57,6 +58,7 @@ function buildPrompt({ text, segments, today }) {
 - 모르는 값은 null. 지어내지 말 것. 편명만 있고 노선을 모르면 from/to를 null로 두고 note에 적기.
 - dep/arr(출발·도착 시각)는 입력 텍스트에 시각이 직접 적혀 있을 때만 채우기. 적혀 있지 않으면 반드시 null (스케줄을 짐작해서 넣지 말 것).
 - 왕복/다구간 항공권 총액이 보이면 totalPrice(원)에 넣기.
+- note와 notes는 반드시 ${{ ko: '한국어', en: '영어(English)', ja: '일본어(日本語)' }[getLang()] || '한국어'}로 쓰기.
 
 출력 형식
 ${SCHEMA}
@@ -70,10 +72,10 @@ ${JSON.stringify(segments || [], null, 0)}`;
 
 function extractJSON(s) {
   if (s && typeof s === 'object') return s;
-  const t = String(s || '');
-  const a = t.indexOf('{'), b = t.lastIndexOf('}');
-  if (a < 0 || b < a) throw new Error('AI 응답을 읽지 못했어요.');
-  return JSON.parse(t.slice(a, b + 1));
+  const str = String(s || '');
+  const a = str.indexOf('{'), b = str.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error(t('ai.badJson'));
+  return JSON.parse(str.slice(a, b + 1));
 }
 
 export async function aiFill({ text, segments, today }) {
@@ -85,15 +87,15 @@ export async function aiFill({ text, segments, today }) {
       const r = await sample(prompt, { modelTier: 'default' });
       return extractJSON(r.text);
     } catch (e) {
-      if (e?.code === 'not_granted') throw new Error('AI 사용 권한이 허용되지 않았어요.');
-      if (e?.code === 'rate_limited') throw new Error('요청이 많아요. 잠시 후 다시 시도해 주세요.');
-      throw new Error(e?.message || 'AI 요청에 실패했어요.');
+      if (e?.code === 'not_granted') throw new Error(t('ai.notGranted'));
+      if (e?.code === 'rate_limited') throw new Error(t('ai.rateLimited'));
+      throw new Error(e?.message || t('ff.aiFail'));
     }
   }
-  if (import.meta.env.VITE_TARGET === 'artifact') throw new Error('이 화면에서는 AI를 사용할 수 없어요.');
+  if (import.meta.env.VITE_TARGET === 'artifact') throw new Error(t('ai.unavailable'));
   const endpoint = import.meta.env.VITE_AI_ENDPOINT || '/api/ai';
   const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
-  if (!res.ok) throw new Error(res.status === 404 ? 'AI 서버 함수(/api/ai)가 배포되지 않았어요.' : 'AI 요청에 실패했어요.');
+  if (!res.ok) throw new Error(res.status === 404 ? t('ai.noServer') : t('ff.aiFail'));
   const data = await res.json();
   return extractJSON(data.json ?? data.text ?? data);
 }

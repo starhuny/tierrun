@@ -6,6 +6,7 @@
 //  4) 이 기기에 저장된 지난 조회 결과
 //  5) 서버 /api/flight (AeroDataBox 실제 운항 정보 → 없으면 AI 추정)
 //  아티팩트 버전은 Claude(sample)로 추정
+import { t, getLang } from './i18n.js';
 import { aiFill } from './ai.js';
 
 const CACHE_KEY = 'tierrun:flightLookup:v1';
@@ -54,7 +55,7 @@ export function decodeTimes(v) {
 }
 export const sharedTimes = (doc, from, to) => decodeTimes(doc?.tm?.[`${from}-${to}`]);
 // 두 시각이 15분 안쪽이면 같은 스케줄로 봄
-const toMin = (t) => (/^\d{2}:\d{2}$/.test(t || '') ? +t.slice(0, 2) * 60 + +t.slice(3) : null);
+const toMin = (s) => (/^\d{2}:\d{2}$/.test(s || '') ? +s.slice(0, 2) * 60 + +s.slice(3) : null);
 export function nearTime(a, b, tol = 15) {
   const x = toMin(a), y = toMin(b);
   if (x == null || y == null) return false;
@@ -70,10 +71,10 @@ export function timesInText(text) {
     if (ap && /am|오전/i.test(ap) && h === 12) h = 0;
     if (h < 24 && m < 60) out.add(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
   };
-  const t = String(text || '');
-  for (const x of t.matchAll(/(오전|오후)\s*(\d{1,2})[:시]\s*(\d{2})/g)) add(x[2], x[3], x[1]);
-  for (const x of t.matchAll(/(\d{1,2}):(\d{2})\s*(am|pm)?/gi)) add(x[1], x[2], x[3]);
-  for (const x of t.matchAll(/(\d{1,2})시\s*(\d{1,2})분/g)) add(x[1], x[2]);
+  const str = String(text || '');
+  for (const x of str.matchAll(/(오전|오후)\s*(\d{1,2})[:시]\s*(\d{2})/g)) add(x[2], x[3], x[1]);
+  for (const x of str.matchAll(/(\d{1,2}):(\d{2})\s*(am|pm)?/gi)) add(x[1], x[2], x[3]);
+  for (const x of str.matchAll(/(\d{1,2})시\s*(\d{1,2})분/g)) add(x[1], x[2]);
   return out;
 }
 // 보탤 시각 고르기: list = [[ 'LAX-ICN', { v, date } ]]
@@ -124,12 +125,12 @@ async function scheduleLegs(code, no) {
   return aps.slice(1).map((to, i) => ({ from: aps[i], to }));
 }
 
-const friendly = (m) => (m && /[가-힣]/.test(m) ? m : '편명 조회에 실패했어요. 출발·도착을 직접 골라 주세요.');
+const friendly = (m) => (m && getLang() === 'ko' && /[가-힣]/.test(m) ? m : t('lk.fail'));
 
 export async function lookupFlight({ airline, flightNo, date }, myFlights = [], shared = null) {
   const code = String(airline || '').toUpperCase();
   const no = normNo(flightNo);
-  if (code.length !== 2 || !no) throw new Error('항공사와 편명을 먼저 넣어 주세요.');
+  if (code.length !== 2 || !no) throw new Error(t('ff.lkNeed'));
 
   // 1) 내 기록
   const mine = myFlights
@@ -170,20 +171,15 @@ export async function lookupFlight({ airline, flightNo, date }, myFlights = [], 
     const q = new URLSearchParams({ airline: code, no, ...(date ? { date } : {}) });
     const res = await fetch(`/api/flight?${q}`);
     const d = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(res.status === 404 ? '편명 조회 서버가 아직 배포되지 않았어요.' : friendly(d.error));
+    if (!res.ok) throw new Error(res.status === 404 ? t('lk.noServer') : friendly(d.error));
     r = d;
   }
   if (r.legs?.length) writeCache(key, r);
   return r;
 }
 
-export const LOOKUP_SOURCE = {
-  mine: '내 기록',
-  shared: '',
-  schedule: '운항 스케줄',
-  live: '운항 정보',
-  ai: 'AI 추정',
-};
+export const LOOKUP_SOURCE = { shared: '' };
+for (const k of ['mine', 'schedule', 'live', 'ai']) Object.defineProperty(LOOKUP_SOURCE, k, { get: () => t(`lk.src.${k}`), enumerable: true });
 
 // 대한항공·아시아나 정기편 시각 (/api/schedule, 한국 공항 공개 운항 스케줄)
 //  → { dep, arr, arrOffset } 또는 null (키가 없거나 못 찾으면)

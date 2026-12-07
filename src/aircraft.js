@@ -82,3 +82,13 @@ export function aircraftTop(flights, today, n = 3) {
   const all = [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   return { top: all.slice(0, n).map(([name, count]) => ({ name, count })), types: all.length };
 }
+
+// 화면에 보일 이름: 그룹(보잉·에어버스·기타)과 계열('A320 계열')을 언어별로
+import { t } from './i18n.js';
+export function acGroupLabel(g) {
+  return { 보잉: t('ac.g.boeing'), 에어버스: t('ac.g.airbus'), 기타: t('ac.g.other') }[g] || g;
+}
+export function acFamilyLabel(f) {
+  const m = /^(.*) 계열$/.exec(String(f || ''));
+  return m ? t('ac.family', { x: m[1] }) : f === '기타' ? t('ac.g.other') : f;
+}
