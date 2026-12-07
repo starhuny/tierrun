@@ -35,6 +35,18 @@ service cloud.firestore {
         && request.resource.data.r.size() <= 12;
     }
 
+    // 올해의 마일런 순위표: 부문별 숫자만 (이름·노선 없음), 내 것만 쓰고 지울 수 있음
+    match /yir/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && id == string(request.resource.data.y) + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['y', 'm', 't'])
+        && request.resource.data.y is int
+        && request.resource.data.m is map
+        && request.resource.data.m.size() <= 12;
+      allow delete: if signedIn() && id.matches('^[0-9]{4}_' + request.auth.uid + '$');
+    }
+
     // 친구 관계: 초대 링크가 있어야 만들 수 있고, 둘 중 누구나 끊을 수 있음
     match /friends/{pair} {
       allow read, delete: if signedIn() && request.auth.uid in resource.data.members;

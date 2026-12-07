@@ -11,6 +11,8 @@ import { AircraftView } from './Aircraft.jsx';
 import { normAircraft } from './aircraft.js';
 import { INVITE_PARAM, INVITE_KEY, newToken, buildPublic, togetherMap, flightKey } from './social.js';
 import { normNo, fetchTimes } from './lookup.js';
+import YearView from './YearReview.jsx';
+import { eventYear, yearReview, boardMetrics } from './yearReview.js';
 import { WalletView, TierAddView, AlaskaView, SetupStart, ProgSwitch } from './Wallet.jsx';
 import { AccorAddView, AccorView, StayForm } from './Accor.jsx';
 import { dailyFx, cachedFx, effectiveEur } from './fx.js';
@@ -557,6 +559,27 @@ export default function App() {
     return () => clearTimeout(t);
   }, [phase, today, flights.length, ad?.user?.id, profile?.sample]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 올해의 마일런 (12월 한정): 부문별 숫자만 순위표에 올림 (빠지기 했으면 지움)
+  const evYear = eventYear(today);
+  useEffect(() => {
+    if (!evYear || phase !== 'ready' || !ad?.yir || !ad?.user || profile?.sample) return;
+    const key = `tierrun:yir:${ad.user.id}:${evYear}`;
+    const t = setTimeout(async () => {
+      try {
+        if (profile?.yirOut) {
+          if (localStorage.getItem(key) !== 'out') { await ad.yir.remove(evYear); localStorage.setItem(key, 'out'); }
+          return;
+        }
+        const m = boardMetrics(yearReview({ flights, trips, stays, today, year: evYear }));
+        const sig = JSON.stringify(m);
+        if (localStorage.getItem(key) === sig) return;
+        await ad.yir.put(evYear, m);
+        localStorage.setItem(key, sig);
+      } catch { /* 규칙이 아직이면 조용히 */ }
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [evYear, phase, ad, flights, trips, stays, today, profile?.yirOut, profile?.sample]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 다른 화면으로 가면 친구 전체 지도는 닫음
   useEffect(() => { setFrMap(false); }, [stack?.name, stack?.uid]);
 
@@ -615,12 +638,16 @@ export default function App() {
   const panelW = Math.min(420, Math.max(340, vw * 0.31));
   const onMap = mobile && tab === 'map' && !view;
   const avatar = <Avatar user={ad?.user} name={profile?.name} onClick={() => setStack({ name: 'wallet' })} />;
-  const banner =
+  const yirBanner = evYear && !profile?.sample && flights.some((f) => f.date < today) ? (
+    <button className="banner yir-banner" onClick={() => { setTab('yir'); scrollRef.current?.scrollTo?.(0, 0); }}><Icon name="trophy" size={16} /><span><b>{evYear} 올해의 마일런</b>이 열렸어요 · 12월 한정</span><Icon name="chev" size={16} style={{ marginLeft: 'auto' }} /></button>
+  ) : null;
+  const banner0 =
     profile?.sample ? (
       <div className="banner"><Icon name="info" size={16} />예시 데이터를 보고 있어요.<button className="link" style={{ marginLeft: 'auto' }} onClick={clearSample}>지우고 시작</button></div>
     ) : ad?.mode === 'local' ? (
       <div className="banner"><Icon name="cloud" size={16} />{ad.note}</div>
     ) : null;
+  const banner = yirBanner || banner0 ? <>{yirBanner}{banner0}</> : null;
 
   let content;
   if (view?.name === 'setupStart') {
@@ -800,6 +827,17 @@ export default function App() {
     } else {
       content = <>{head}<div className="empty"><p>지갑에 등급이 없어요.</p><button className="btn primary" onClick={() => setStack({ name: 'wallet' })}>지갑 열기</button></div><FriendsSection ctx={ctx} box={friendsBox} /></>;
     }
+  } else if (tab === 'yir' && evYear) {
+    content = (
+      <YearView
+        ctx={ctx}
+        year={evYear}
+        head={<Head title={`${evYear} 올해의 마일런`} right={avatar} />}
+        board={ad?.yir && ad?.user ? ad.yir : null}
+        optOut={!!profile?.yirOut}
+        onOptOut={(v) => { setState((st) => ({ ...st, profile: { ...st.profile, yirOut: v } })); say(v ? '순위에서 빠졌어요. 내 숫자는 지웠어요' : '순위에 다시 참여해요'); }}
+      />
+    );
   } else if (tab === 'cost') {
     content = <CostView ctx={ctx} goals={goals} stats={stats} asStats={asStats} avatar={avatar} onOpen={open} onOpenStay={(id) => setStack({ name: 'stay', id })} />;
   } else {
@@ -829,14 +867,17 @@ export default function App() {
     );
   }
 
-  const tabsDef = mobile
-    ? [['flights', '항공편', 'list'], ['map', '지도', 'globe'], ['tier', '등급', 'medal'], ['cost', '단가', 'won']]
-    : [['flights', '내 항공편', 'list'], ['tier', '등급 현황', 'medal'], ['cost', '단가', 'won']];
+  const tabsDef = [
+    ...(mobile
+      ? [['flights', '항공편', 'list'], ['map', '지도', 'globe'], ['tier', '등급', 'medal'], ['cost', '단가', 'won']]
+      : [['flights', '내 항공편', 'list'], ['tier', '등급 현황', 'medal'], ['cost', '단가', 'won']]),
+    ...(evYear ? [['yir', mobile ? `${evYear}` : `${evYear} 결산`, 'trophy']] : []),
+  ];
   const tabbar = !view && (
     <nav className="tabbar" aria-label="메인 메뉴">
       <div className="tabs">
         {tabsDef.map(([id, label, icon]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => { setTab(id); scrollRef.current?.scrollTo?.(0, 0); }} aria-current={tab === id ? 'page' : undefined}>
+          <button key={id} className={`${tab === id ? 'on' : ''}${id === 'yir' ? ' ev' : ''}`} onClick={() => { setTab(id); scrollRef.current?.scrollTo?.(0, 0); }} aria-current={tab === id ? 'page' : undefined}>
             <Icon name={icon} size={21} />
             {label}
           </button>

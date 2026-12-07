@@ -142,6 +142,22 @@ async function firebaseAdapter(cfg) {
       await fs.setDoc(fs.doc(store, 'flightdb', code), { r: Object.fromEntries(routes.map((x) => [x, fs.increment(1)])), t: fs.serverTimestamp() }, { merge: true });
     },
   };
+  // 올해의 마일런 순위표: 부문별 숫자만 (이름·노선 없음)
+  adapter.yir = {
+    async list(year) {
+      if (!adapter.user) return [];
+      const snap = await fs.getDocs(fs.query(fs.collection(store, 'yir'), fs.where('y', '==', year)));
+      return snap.docs.map((d) => ({ uid: d.id.split('_').slice(1).join('_'), m: d.data().m || {} }));
+    },
+    async put(year, m) {
+      if (!adapter.user) return;
+      await fs.setDoc(fs.doc(store, 'yir', `${year}_${adapter.user.id}`), { y: year, m, t: fs.serverTimestamp() });
+    },
+    async remove(year) {
+      if (!adapter.user) return;
+      await fs.deleteDoc(fs.doc(store, 'yir', `${year}_${adapter.user.id}`));
+    },
+  };
   adapter.social = {
     async ensureInvite(token) {
       if (!adapter.user || !token) return;
