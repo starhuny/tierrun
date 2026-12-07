@@ -284,12 +284,20 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
   // 편명으로는 출발·도착 공항만 채우고, 시각은 직접 입력
   // 대한항공·아시아나: 날짜·구간이 정해지면 공항 운항 스케줄로 시각을 채움 (비어 있을 때만)
   const [tm, setTm] = useState(null);
+  const schedAir = ['KE', 'OZ'].includes(s.airline);
+  // 직접 고친 시각은 그대로 (스케줄로 채운 값이면 날짜·구간이 바뀔 때 다시 맞춤)
+  const handTimed = (s.dep && s.dep !== s.sched?.dep) || (s.arr && s.arr !== s.sched?.arr);
   useEffect(() => {
-    if (!['KE', 'OZ'].includes(s.airline) || !s.flightNo || !s.date || !s.from || !s.to || s.dep || s.arr) return;
+    if (!schedAir || !s.flightNo || !s.date || !s.from || !s.to || handTimed) return;
     let live = true;
     const t = setTimeout(async () => {
+      setTm('운항 스케줄에서 시각을 찾는 중…');
       const r = await fetchTimes(s);
-      if (!live || !r || (!r.dep && !r.arr)) return;
+      if (!live) return;
+      if (!r || (!r.dep && !r.arr)) {
+        if (s.sched) onChange({ dep: '', arr: '', sched: null }); // 다른 날짜로 채웠던 시각은 지움
+        return setTm(`${s.date.slice(5).replace('-', '/')} ${s.airline}${s.flightNo}(${s.from}→${s.to}) 편은 공항 운항 스케줄에 없어요. 시각은 직접 넣어 주세요.`);
+      }
       onChange({ dep: r.dep, arr: r.arr, ...(r.arrOffset != null ? { arrOffset: r.arrOffset } : {}), sched: { dep: r.dep, arr: r.arr, arrOffset: r.arrOffset ?? null } });
       setTm(`운항 스케줄 시각 ${[r.dep && `출발 ${r.dep}`, r.arr && `도착 ${r.arr}`].filter(Boolean).join(' · ')}을 채웠어요.${r.dep && r.arr ? '' : ' 나머지 시각은 직접 넣어 주세요.'}`);
     }, 400);
@@ -392,7 +400,8 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
         <Seg small light options={CABINS.map((c) => [c.id, c.name])} value={s.cabin || 'Y'} onChange={(v) => onChange(s.cls ? { cabin: v } : { cabin: v, rate: CABIN[v].rate })} />
       </div>
       <div className="row3" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
-        {tm && <div className="help" style={{ gridColumn: '1 / -1', margin: 0 }}>{tm}</div>}
+        {tm ? <div className="help" style={{ gridColumn: '1 / -1', margin: 0 }}>{tm}</div>
+          : schedAir && s.flightNo && s.from && s.to && !s.date && !s.dep && !s.arr ? <div className="help" style={{ gridColumn: '1 / -1', margin: 0 }}>날짜를 고르면 운항 스케줄로 시각을 채워요.</div> : null}
         <label className="field"><span>출발 시각</span><DateInput type="time" value={s.dep} onChange={(v) => onChange({ dep: v })} /></label>
         <label className="field"><span>도착 시각</span><DateInput type="time" value={s.arr} onChange={(v) => onChange({ arr: v })} /></label>
         <label className="field"><span>도착일</span>
