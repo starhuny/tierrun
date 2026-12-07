@@ -733,6 +733,7 @@ export default function App() {
         onEditProgram={(id) => setStack({ name: 'tieradd', program: id, from: 'wallet' })}
         onFriends={social ? () => { loadFriends(true); setStack({ name: 'friends' }); } : null}
         onReorder={(w) => { setWallet(() => w); say('지갑 순서를 바꿨어요'); }}
+        onRename={(name) => { setState((s) => ({ ...s, profile: { ...s.profile, name } })); say('이름을 바꿨어요'); }}
         onClose={() => setStack(null)}
       />
     );

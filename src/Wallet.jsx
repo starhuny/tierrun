@@ -97,15 +97,33 @@ export function SetupStart({ user, onNext, onSample }) {
 }
 
 /* ───────── 지갑 ───────── */
-export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onEditProgram, onFriends, onReorder, onClose }) {
+export function WalletView({ ctx, goals, user, onOpen, onAdd, onSettings, onEditProgram, onFriends, onReorder, onRename, onClose }) {
   const wallet = walletOf(ctx.profile);
   const [edit, setEdit] = useState(false);
+  const shown = ctx.profile?.name || user?.name || '';
+  const [nm, setNm] = useState(null); // 이름 고치는 중이면 입력값
+  const saveName = () => {
+    const v = (nm || '').trim().slice(0, 20);
+    if (v && v !== ctx.profile?.name) onRename?.(v);
+    setNm(null);
+  };
   const missing = PROGRAM_LIST.filter((p) => !wallet.some((w) => w.program === p.id));
   return (
     <div className="fade-in">
       <div className="dhead">
         <span className="mark" style={{ background: 'var(--navy-btn)', color: 'var(--navy-btn-ink)' }}><Icon name="wallet" size={16} /></span>
-        <div><div className="k">{ctx.profile?.name || user?.name || '내 지갑'}</div><h2>티어 지갑</h2></div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          {nm != null ? (
+            <form className="name-edit" onSubmit={(e) => { e.preventDefault(); saveName(); }}>
+              <input className="input" autoFocus value={nm} maxLength={20} placeholder="표시할 이름" onChange={(e) => setNm(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Escape' && setNm(null)} aria-label="표시할 이름" />
+            </form>
+          ) : (
+            <button type="button" className="k name-btn" onClick={() => onRename && setNm(shown)} aria-label="이름 바꾸기">
+              {shown || '내 지갑'}{onRename && <Icon name="edit" size={13} />}
+            </button>
+          )}
+          <h2>티어 지갑</h2>
+        </div>
         <button className="icon-btn" onClick={onClose} aria-label="닫기"><Icon name="close" size={18} /></button>
       </div>
       {edit ? (
