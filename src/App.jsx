@@ -10,7 +10,7 @@ import { FriendsView, FriendView, FriendsSection, FriendFlightRow } from './Frie
 import { AircraftView } from './Aircraft.jsx';
 import { normAircraft } from './aircraft.js';
 import { INVITE_PARAM, INVITE_KEY, newToken, buildPublic, togetherMap, flightKey } from './social.js';
-import { normNo, fetchTimes } from './lookup.js';
+import { normNo, fetchTimes, encodeTimes, timesToWrite } from './lookup.js';
 import YearView from './YearReview.jsx';
 import { eventYear, yearReview, boardMetrics } from './yearReview.js';
 import { WalletView, TierAddView, AlaskaView, SetupStart, ProgSwitch } from './Wallet.jsx';
@@ -505,6 +505,28 @@ export default function App() {
           await ad.flightdb.add(code, [...rs]);
           for (const r of rs) sent.add(`${code}|${r}`);
         } catch { break; } // 권한 규칙이 아직이면 조용히 멈춤
+      }
+      // 시각도 보탬: 편명·구간마다 가장 최근 날짜 항공편의 출발·도착 시각 (해외 공항 쪽 시각을 함께 채우려고)
+      //  이미 더 최근 날짜로 저장된 시각이 있으면 덮어쓰지 않음
+      const latest = new Map(); // code → Map(route → { v, date })
+      for (const f of flights) {
+        const code = `${String(f.airline || '').toUpperCase()}${normNo(f.flightNo)}`;
+        if (!/^[A-Z0-9]{2}\d{1,4}$/.test(code) || !/^[A-Z]{3}$/.test(f.from || '') || !/^[A-Z]{3}$/.test(f.to || '') || f.from === f.to) continue;
+        const v = encodeTimes(f);
+        if (!v) continue;
+        const r = `${f.from}-${f.to}`;
+        if (!latest.has(code)) latest.set(code, new Map());
+        const m = latest.get(code);
+        if (!m.has(r) || String(f.date) > m.get(r).date) m.set(r, { v, date: String(f.date || '') });
+      }
+      const todoT = [...latest].map(([code, m]) => [code, [...m].filter(([r, x]) => !sent.has(`t:${code}|${r}|${x.v}`))]).filter(([, l]) => l.length).slice(0, 40);
+      for (const [code, list] of todoT) {
+        try {
+          const doc = await ad.flightdb.get(code);
+          const out = timesToWrite(doc, list);
+          if (Object.keys(out).length) await ad.flightdb.addTimes(code, out);
+          for (const [r, x] of list) sent.add(`t:${code}|${r}|${x.v}`);
+        } catch { break; }
       }
       try { localStorage.setItem(key, JSON.stringify([...sent].slice(-3000))); } catch { /* 무시 */ }
     }, 4000);

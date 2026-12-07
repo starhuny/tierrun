@@ -38,6 +38,48 @@ export function sharedLegs(doc) {
   }
   return out;
 }
+// 공용 기록 시각: tm['LAX-ICN'] = '1150|1735|1|20261224' (출발|도착|도착일 차이|그 항공편 날짜)
+const hm = (s) => (/^\d{2}:\d{2}$/.test(s || '') ? s.replace(':', '') : '');
+const unhm = (s) => (/^\d{4}$/.test(s || '') ? `${s.slice(0, 2)}:${s.slice(2)}` : '');
+export function encodeTimes(f) {
+  const d = hm(f.dep), a = hm(f.arr);
+  if (!d && !a) return '';
+  return [d, a, a ? String(+f.arrOffset || 0) : '', String(f.date || '').replace(/-/g, '')].join('|');
+}
+export function decodeTimes(v) {
+  const [d, a, o, dt] = String(v || '').split('|');
+  const dep = unhm(d), arr = unhm(a);
+  if (!dep && !arr) return null;
+  return { dep, arr, arrOffset: arr && o !== '' && o != null && !Number.isNaN(+o) ? +o : null, date: /^\d{8}$/.test(dt || '') ? `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6)}` : '' };
+}
+export const sharedTimes = (doc, from, to) => decodeTimes(doc?.tm?.[`${from}-${to}`]);
+// 보탤 시각 고르기: list = [[ 'LAX-ICN', { v, date } ]]
+//  이미 더 최근 날짜로 저장돼 있으면 건너뛰고, 내 쪽에 없는 시각(예: 해외 출발)은 저장돼 있던 값을 살림
+export function timesToWrite(doc, list) {
+  const out = {};
+  for (const [r, x] of list) {
+    if (doc?.tm?.[r] === x.v) continue;
+    const cur = sharedTimes(doc, r.slice(0, 3), r.slice(4));
+    if (cur?.date && cur.date > x.date) continue;
+    const mine = decodeTimes(x.v);
+    if (!mine) continue;
+    const v = encodeTimes({ dep: mine.dep || cur?.dep || '', arr: mine.arr || cur?.arr || '', arrOffset: mine.arr ? mine.arrOffset : cur?.arrOffset, date: x.date });
+    if (v && v !== doc?.tm?.[r]) out[r] = v;
+  }
+  return out;
+}
+// 공용 기록에서 시각 (3초 안에 안 오면 없음)
+export async function fetchSharedTimes(shared, { airline, flightNo, from, to }) {
+  const code = `${String(airline || '').toUpperCase()}${normNo(flightNo)}`;
+  if (!shared || !/^[A-Z0-9]{2}\d{1,4}$/.test(code) || !from || !to) return null;
+  try {
+    const doc = await Promise.race([shared.get(code), new Promise((r) => setTimeout(() => r(null), 3000))]);
+    return sharedTimes(doc, from, to);
+  } catch {
+    return null;
+  }
+}
+
 // 대한항공·아시아나 편명표 (처음 쓸 때 불러와 기억)
 let schedule = null;
 async function scheduleLegs(code, no) {

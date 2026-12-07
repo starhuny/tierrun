@@ -25,14 +25,14 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // 편명 공용 기록: 편명 → 출발·도착 공항별 저장 횟수만 (누가·언제 탔는지는 없음)
+    // 편명 공용 기록: 편명 → 출발·도착 공항별 저장 횟수(r)와 시각(tm)만 (누가 탔는지는 없음)
     match /flightdb/{code} {
       allow read: if signedIn();
       allow create, update: if signedIn()
         && code.matches('^[A-Z0-9]{2}[0-9]{1,4}$')
-        && request.resource.data.keys().hasOnly(['r', 't'])
-        && request.resource.data.r is map
-        && request.resource.data.r.size() <= 12;
+        && request.resource.data.keys().hasOnly(['r', 't', 'tm'])
+        && (!('r' in request.resource.data) || (request.resource.data.r is map && request.resource.data.r.size() <= 12))
+        && (!('tm' in request.resource.data) || (request.resource.data.tm is map && request.resource.data.tm.size() <= 12));
     }
 
     // 올해의 마일런 순위표: 부문별 숫자만 (이름·노선 없음), 내 것만 쓰고 지울 수 있음

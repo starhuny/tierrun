@@ -5,7 +5,7 @@ import { spFor, methodFor, METHODS, METHOD, CATS, CAT, asCategory, isOwn, isOnew
 import { findAirport } from './airports.js';
 import { baseMilesFor, defaultCredit, keClassRate, earnedMiles, flightPoints, fmtNum, fmtWon, uid, SOURCE_LABEL, gcMiles } from './core.js';
 import { aiFill } from './ai.js';
-import { lookupFlight, LOOKUP_SOURCE, fetchTimes } from './lookup.js';
+import { lookupFlight, LOOKUP_SOURCE, fetchTimes, fetchSharedTimes } from './lookup.js';
 import { AIRCRAFT_GROUPS, normAircraft, isKnownAircraft } from './aircraft.js';
 import { Icon, RateSlider, AirportInput, WonInput, NumInput, Seg, AirlineMark, DateInput } from './ui.jsx';
 
@@ -287,20 +287,27 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
   const schedAir = ['KE', 'OZ'].includes(s.airline);
   // 직접 고친 시각은 그대로 (스케줄로 채운 값이면 날짜·구간이 바뀔 때 다시 맞춤)
   const handTimed = (s.dep && s.dep !== s.sched?.dep) || (s.arr && s.arr !== s.sched?.arr);
+  // 한국 공항 쪽은 공항 운항 스케줄, 나머지(해외 공항 쪽·다른 항공사)는 함께 쓰는 시각 기록으로
   useEffect(() => {
-    if (!schedAir || !s.flightNo || !s.date || !s.from || !s.to || handTimed) return;
+    if (!s.airline || !s.flightNo || !s.date || !s.from || !s.to || handTimed || (!schedAir && !shared)) return;
     let live = true;
     const t = setTimeout(async () => {
-      setTm('운항 스케줄에서 시각을 찾는 중…');
-      const r = await fetchTimes(s);
+      if (schedAir) setTm('운항 스케줄에서 시각을 찾는 중…');
+      const [r, sh] = await Promise.all([schedAir ? fetchTimes(s) : null, fetchSharedTimes(shared, s)]);
       if (!live) return;
-      if (!r || (!r.dep && !r.arr)) {
+      const dep = r?.dep || sh?.dep || '';
+      const arr = r?.arr || sh?.arr || '';
+      const arrOffset = r?.arrOffset ?? sh?.arrOffset ?? null;
+      if (!dep && !arr) {
         if (s.sched) onChange({ dep: '', arr: '', sched: null }); // 다른 날짜로 채웠던 시각은 지움
-        return setTm(`${s.date.slice(5).replace('-', '/')} ${s.airline}${s.flightNo}(${s.from}→${s.to}) 편은 공항 운항 스케줄에 없어요. 시각은 직접 넣어 주세요.`);
+        return setTm(schedAir ? `${s.date.slice(5).replace('-', '/')} ${s.airline}${s.flightNo}(${s.from}→${s.to}) 편은 공항 운항 스케줄에 없어요. 시각은 직접 넣어 주세요.` : null);
       }
-      onChange({ dep: r.dep, arr: r.arr, ...(r.arrOffset != null ? { arrOffset: r.arrOffset } : {}), sched: { dep: r.dep, arr: r.arr, arrOffset: r.arrOffset ?? null } });
-      const miss = !r.dep ? `${findAirport(s.from)?.city || s.from} 출발` : !r.arr ? `${findAirport(s.to)?.city || s.to} 도착` : '';
-      setTm(`운항 스케줄 시각 ${[r.dep && `출발 ${r.dep}`, r.arr && `도착 ${r.arr}`].filter(Boolean).join(' · ')}을 채웠어요.${miss ? ` ${miss} 시각은 한국 공항 자료에 없어 직접 넣어 주세요.` : ''}`);
+      onChange({ dep, arr, ...(arrOffset != null ? { arrOffset } : {}), sched: { dep, arr, arrOffset } });
+      const got = [dep && `출발 ${dep}`, arr && `도착 ${arr}`].filter(Boolean).join(' · ');
+      const bySched = !!(r?.dep || r?.arr), byRec = !!((dep && !r?.dep) || (arr && !r?.arr));
+      const src = bySched && byRec ? '운항 스케줄과 기록된 시각으로' : bySched ? '운항 스케줄로' : '기록된 시각으로';
+      const miss = !dep ? `${findAirport(s.from)?.city || s.from} 출발` : !arr ? `${findAirport(s.to)?.city || s.to} 도착` : '';
+      setTm(`${src} ${got}을 채웠어요.${byRec ? ' 다르면 고쳐 주세요.' : ''}${miss ? ` ${miss} 시각은 아직 자료가 없어요. 직접 넣어 두면 다음부터 자동으로 채워져요.` : ''}`);
     }, 400);
     return () => { live = false; clearTimeout(t); };
   }, [s.airline, s.flightNo, s.date, s.from, s.to]); // eslint-disable-line react-hooks/exhaustive-deps

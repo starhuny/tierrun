@@ -141,6 +141,11 @@ async function firebaseAdapter(cfg) {
       if (!adapter.user || !routes.length) return;
       await fs.setDoc(fs.doc(store, 'flightdb', code), { r: Object.fromEntries(routes.map((x) => [x, fs.increment(1)])), t: fs.serverTimestamp() }, { merge: true });
     },
+    // 구간별 시각 { 'LAX-ICN': '1150|1735|1|20261224' } (출발|도착|도착일|그 항공편 날짜)
+    async addTimes(code, times) {
+      if (!adapter.user || !Object.keys(times).length) return;
+      await fs.setDoc(fs.doc(store, 'flightdb', code), { tm: times, t: fs.serverTimestamp() }, { merge: true });
+    },
   };
   // 올해의 마일런 순위표: 부문별 숫자만 (이름·노선 없음)
   adapter.yir = {
