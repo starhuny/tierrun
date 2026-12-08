@@ -1207,4 +1207,8 @@ export default {
   'pa.hintCls': "Enter the booking class (e.g. Y, B, H1) for an exact number.",
   // 파라타 2
   'wallet.addedPA': "Parata mileage added to your wallet",
+  // 친구 파라타
+  'fr.paChip': "Parata {n} mi",
+  'fr.paLine': "Parata: {n} mi earned in {y}",
+  'fr.paPlan': " · +{n} booked",
 };

@@ -1209,4 +1209,8 @@ export default {
   'pa.hintCls': "예약 클래스(예: Y, B, H1)를 넣으면 공식 적립표로 정확히 계산돼요.",
   // 파라타 2
   'wallet.addedPA': "지갑에 파라타 마일리지를 추가했어요",
+  // 친구 파라타
+  'fr.paChip': "파라타 {n}마일",
+  'fr.paLine': "파라타 {y}년 {n}마일 적립",
+  'fr.paPlan': " · 예정 +{n}",
 };

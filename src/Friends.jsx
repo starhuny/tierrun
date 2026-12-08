@@ -30,7 +30,7 @@ const pct = (x) => `${Math.floor((x || 0) * 1000) / 10}%`;
 // 친구가 정한 지갑 순서 (예전 버전 친구는 스카이패스 먼저)
 const orderOf = (fr) => {
   const o = Array.isArray(fr.order) ? fr.order : [...(fr.ke === false ? [] : ['KE']), ...(fr.wallet || []).map((w) => w.program)];
-  return o.filter((p) => p === 'KE' || (p === 'AS' && asOf(fr)) || (p === 'SQ' && kfOf(fr)) || (p === 'ALL' && acOf(fr)));
+  return o.filter((p) => p === 'KE' || (p === 'AS' && asOf(fr)) || (p === 'SQ' && kfOf(fr)) || (p === 'WE' && paOf(fr)) || (p === 'ALL' && acOf(fr)));
 };
 const acOf = (fr) => (fr.wallet || []).find((w) => w.program === 'ALL' && AC_TIER[w.tier]) || null;
 // 아코르 진행률 요약 (박·포인트 중 가까운 쪽)
@@ -78,7 +78,11 @@ function kfInfo(w) {
 }
 function KfChip({ w }) {
   const at = KF_TIER[w.tier];
-  return <span className="tier-chip" style={{ background: at.bg, color: at.ink }}>{t('fr.kfChip', { name: at.name })}</span>;
+  return <span className="tier-chip" style={{ background: at.bg, color: at.ink }}>{at.id === 'MEMBER' ? at.name : t('fr.kfChip', { name: at.name })}</span>;
+}
+const paOf = (fr) => (fr.wallet || []).find((w) => w.program === 'WE' && w.balance != null) || null;
+function PaChip({ w }) {
+  return <span className="tier-chip num" style={{ background: 'linear-gradient(135deg,#3a4d8f,#16224a)', color: '#fff' }}>{t('fr.paChip', { n: fmtNum(w.balance) })}</span>;
 }
 function KeChip({ fr }) {
   const tr = TIER[fr.tier] || TIER.SKYPASS;
@@ -104,7 +108,7 @@ export function FriendRow({ fr, ctx, onClick, right }) {
         <span className="fr-mid">
           <span className="fr-top">
             <b>{fr.name || t('fr.noName')}</b>
-            {orderOf(fr).map((p) => (p === 'KE' ? <KeChip key="KE" fr={fr} /> : p === 'ALL' ? <AcChip key="ALL" w={acOf(fr)} /> : p === 'SQ' ? <KfChip key="SQ" w={kfOf(fr)} /> : <AsChip key="AS" w={asOf(fr)} />))}
+            {orderOf(fr).map((p) => (p === 'KE' ? <KeChip key="KE" fr={fr} /> : p === 'ALL' ? <AcChip key="ALL" w={acOf(fr)} /> : p === 'SQ' ? <KfChip key="SQ" w={kfOf(fr)} /> : p === 'WE' ? <PaChip key="WE" w={paOf(fr)} /> : <AsChip key="AS" w={asOf(fr)} />))}
           </span>
           {fr.missing ? (
             <span className="fr-sub">{t('fr.noData')}</span>
@@ -121,6 +125,9 @@ export function FriendRow({ fr, ctx, onClick, right }) {
                 <Bar conf={x.conf} plan={Math.max(0, x.all - x.conf)} thin />
               </>
             ) : <span className="fr-sub">{t('fr.acTop')}</span>;
+          })() : orderOf(fr)[0] === 'WE' ? (() => {
+            const w = paOf(fr);
+            return <span className="fr-sub num">{t('fr.paLine', { y: w.year, n: fmtNum(w.yearMi) })}{w.plan ? t('fr.paPlan', { n: fmtNum(w.plan) }) : ''}</span>;
           })() : orderOf(fr)[0] === 'SQ' ? (() => {
             const x = kfInfo(kfOf(fr));
             return x.nt ? (
@@ -393,6 +400,19 @@ export function FriendView({ fr, ctx, mobile, onRemove, onBack, onMap }) {
                   </div>
                 </div>
               </Fragment>
+            );
+          })() : p === 'WE' ? (() => {
+            const w = paOf(fr);
+            return (
+              <div key="WE" className="pad" style={{ marginTop: 10 }}>
+                <div className="card">
+                  <div className="card-h">
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><AirlineMark code="WE" size="xs" />{t('pa.stripTitle')}</span>
+                    <PaChip w={w} />
+                  </div>
+                  <div className="help num" style={{ marginTop: 4 }}>{t('fr.paLine', { y: w.year, n: fmtNum(w.yearMi) })}{w.plan ? t('fr.paPlan', { n: fmtNum(w.plan) }) : ''} · {t('list.cntFlights', { n: w.count || 0 })}</div>
+                </div>
+              </div>
             );
           })() : p === 'SQ' ? (() => {
             const w = kfOf(fr);
