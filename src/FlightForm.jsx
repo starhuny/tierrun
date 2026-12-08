@@ -109,6 +109,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
       price: priceMode === 'each' ? s.price : null, note: s.note || '',
       aircraft: normAircraft(s.aircraft), reg: String(s.reg || '').trim().toUpperCase(),
       sched: s.sched && (s.sched.dep || s.sched.arr) ? s.sched : null,
+      ...(s.program === 'WE' && s.paManual ? { paManual: true } : {}),
     })),
     [segs, priceMode],
   );
@@ -455,7 +456,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
       )}
       {!hasAS && s.program !== 'AS' && isOneworld(s.airline) && <div className="help" style={{ marginTop: -4 }}>{t('ff.owHint')}</div>}
       {!hasSQ && s.program !== 'SQ' && kfEligible(s.airline) && <div className="help" style={{ marginTop: -4 }}>{t('ff.saHint')}</div>}
-      {s.program === 'WE' ? <PaFields s={s} /> : s.program === 'SQ' ? <SqFields s={s} onChange={(p) => onChange('rate' in p ? { ...p, kfRateTouched: true } : p)} /> : s.program === 'AS' ? <AsFields s={s} prog={asProg} onChange={onChange} gc={gc} /> : (<>
+      {s.program === 'WE' ? <PaFields s={s} onChange={onChange} /> : s.program === 'SQ' ? <SqFields s={s} onChange={(p) => onChange('rate' in p ? { ...p, kfRateTouched: true } : p)} /> : s.program === 'AS' ? <AsFields s={s} prog={asProg} onChange={onChange} gc={gc} /> : (<>
       <div className="field">
         <span>{t('ff.credit')}</span>
         <Seg small light options={Object.entries(CREDIT).map(([k, v]) => [k, v.short])} value={s.credit} onChange={(v) => onChange({ credit: v, creditTouched: true })} />

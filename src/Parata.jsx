@@ -3,8 +3,8 @@ import { useMemo, useState } from 'react';
 import { t } from './i18n.js';
 import { findAirport, cityName } from './airports.js';
 import { fmtNum, fmtDot, fmtDate } from './core.js';
-import { paSummary, paMilesFor, paExpiry, paRouteKnown, PA_START } from './parata.js';
-import { Icon, AirlineMark, CardFace } from './ui.jsx';
+import { paSummary, paMilesFor, paExpiry, paRouteKnown, paClassRate, PA_START } from './parata.js';
+import { Icon, AirlineMark, CardFace, RateSlider } from './ui.jsx';
 
 const city = (c) => cityName(findAirport(c)) || c || '?';
 const BG = 'linear-gradient(135deg,#3a4d8f 0%,#24346b 55%,#16224a 100%)';
@@ -13,7 +13,7 @@ const BG = 'linear-gradient(135deg,#3a4d8f 0%,#24346b 55%,#16224a 100%)';
 export function paFace(flights, today) {
   const s = paSummary(flights, today);
   return {
-    bg: BG, ink: '#ffffff', en: 'PARATA AIR MILEAGE', title: t('pa.cardTitle', { n: fmtNum(s.balance) }), gem: null, airline: 'WE',
+    bg: BG, ink: '#ffffff', en: 'PARATA AIR · CLUB PARATA', title: t('pa.cardTitle', { n: fmtNum(s.balance) }), gem: null, airline: 'WE',
     sub: s.plan ? t('pa.cardPlan', { n: fmtNum(s.plan) }) : t('pa.cardSub'),
     foot: <div className="wline"><b>{t('pa.yearLine', { y: s.year, n: fmtNum(s.yearConf) })}</b><span>{s.nextExp ? t('pa.expLine', { d: fmtDot(s.nextExp), n: fmtNum(s.expiring) }) : t('pa.lab')}</span></div>,
     conf: null,
@@ -137,11 +137,14 @@ export function PaEarnCard({ f, ctx }) {
 }
 
 /* ───────── 항공편 입력 칸 ───────── */
-export function PaFields({ s }) {
+export function PaFields({ s, onChange }) {
   const r = paMilesFor(s);
+  const rate = s.paManual && s.rate != null && s.rate !== '' ? +s.rate : paClassRate(s);
   return (
     <>
-      <div className="help" style={{ marginTop: -4 }}>{s.cls ? (paRouteKnown(s) ? t('pa.hintTable') : t('pa.hintNoRoute')) : t('pa.hintCls')}</div>
+      <div className="help" style={{ marginTop: -4 }}>{s.paManual ? t('pa.hintManual') : s.cls ? (paRouteKnown(s) ? t('pa.hintTable') : t('pa.hintNoRoute')) : t('pa.hintCls')}</div>
+      <RateSlider value={rate} onChange={(v) => onChange({ rate: v, paManual: true })} />
+      {s.paManual && <button type="button" className="link" style={{ alignSelf: 'flex-start', marginTop: -2 }} onClick={() => onChange({ paManual: false, rate: paClassRate(s) })}>{t('pa.resetRate')}</button>}
       <div className="miles-out num">
         <div>
           <div className="lab">{r.why}</div>

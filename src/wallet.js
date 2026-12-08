@@ -13,7 +13,7 @@ export const PROGRAMS = {
   CX: { id: 'CX', name: '캐세이퍼시픽 Cathay 멤버십', short: '캐세이', airline: 'CX', alliance: 'OW', soon: true },
   SQ: { id: 'SQ', name: '싱가포르항공 크리스플라이어', short: '싱가포르항공', airline: 'SQ', alliance: 'SA' },
   TK: { id: 'TK', name: '터키항공 Miles&Smiles', short: '터키항공', airline: 'TK', alliance: 'SA', soon: true },
-  WE: { id: 'WE', name: '파라타항공 마일리지', short: '파라타', airline: 'WE', alliance: null, lab: 'parata' },
+  WE: { id: 'WE', name: '파라타항공 클럽파라타', short: '클럽파라타', airline: 'WE', alliance: null, lab: 'parata' },
 };
 tProps(PROGRAMS.KE, { name: 'p.KE.name', short: 'prog.KE' });
 tProps(PROGRAMS.AS, { name: 'p.AS.name', short: 'prog.AS' });

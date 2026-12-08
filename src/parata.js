@@ -42,8 +42,23 @@ export const isPA = (f) => f.program === PA_PROGRAM;
 export const paRouteKnown = (f) => !!routeRow(f.from, f.to);
 
 // 한 편의 적립 마일. 반환 { mi, est, why, excluded }
+// 예약 클래스로 정해지는 적립률(%) — 슬라이더 기본값
+export function paClassRate(f) {
+  const col = COL[String(f.cls || '').toUpperCase()];
+  const c = col ?? CABIN_COL[f.cabin || 'Y'] ?? 4;
+  const row = routeRow(f.from, f.to);
+  if (row) return Math.round((row[c] / row[5]) * 100);
+  return PCT[c];
+}
 export function paMilesFor(f) {
   if (f.award) return { mi: 0, est: false, why: t('pa.why.award'), excluded: true };
+  // 적립률을 직접 고른 경우: 정상 운임(100%) 마일 × 적립률
+  if (f.paManual && f.rate != null && f.rate !== '') {
+    const row = routeRow(f.from, f.to);
+    const base = row ? row[5] : Math.round(+f.baseMiles || 0);
+    const r = +f.rate;
+    return { mi: Math.floor((base * r) / 100), est: !row, why: t('pa.why.manual', { n: nf(base), r }), excluded: !r };
+  }
   const cls = String(f.cls || '').toUpperCase();
   const col = COL[cls];
   if (cls && col == null) return { mi: 0, est: true, why: t('pa.why.unknownCls', { c: cls }), excluded: false };
