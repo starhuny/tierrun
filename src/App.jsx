@@ -35,6 +35,7 @@ import { flightSP } from './alaska.js';
 import Settings, { emptyProfile } from './Settings.jsx';
 import AppSettings from './AppSettings.jsx';
 import { KfTierAdd, KrisFlyerView } from './KrisFlyer.jsx';
+import { PaTierAdd, ParataView } from './Parata.jsx';
 import { canAddToHome, localHint, setLocalHint } from './hints.js';
 import { FlightsView, DetailView, TierView, CostView, Head, MapStrip } from './views.jsx';
 import { Icon, Avatar } from './ui.jsx';
@@ -301,7 +302,7 @@ export default function App({ lang }) {
       return { ...s, profile: { ...base, wallet: next }, flights: s.flights.map((f) => (conv.has(f.id) ? { ...f, program: entry.program, credit: 'NONE' } : f)) };
     });
     setSetupPick(null);
-    const nm = ['AS', 'ALL'].includes(entry.program) ? t(`prog.${entry.program}`) : entry.program === 'SQ' ? t('p.SQ.short') : '';
+    const nm = ['AS', 'ALL'].includes(entry.program) ? t(`prog.${entry.program}`) : entry.program === 'SQ' ? t('p.SQ.short') : entry.program === 'WE' ? t('p.WE.short') : '';
     // 처음 설정에서 여러 개 골랐으면 다음 것으로
     if (queue.length) {
       setStack({ name: 'tieradd', program: queue[0], queue: queue.slice(1) });
@@ -311,7 +312,7 @@ export default function App({ lang }) {
     setTierProg(entry.program);
     setStack(null);
     setTab('tier');
-    say(isNew ? t('wallet.addedTier', { name: nm }) + (conv.size ? t(entry.program === 'SQ' ? 'wallet.convertedSA' : 'wallet.convertedOw', { n: conv.size }) : '') : t('common.saved'));
+    say(isNew ? t('wallet.addedTier', { name: nm }) + (conv.size ? t(entry.program === 'SQ' ? 'wallet.convertedSA' : entry.program === 'WE' ? 'wallet.convertedWE' : 'wallet.convertedOw', { n: conv.size }) : '') : t('common.saved'));
   };
   const removeTier = (program) => {
     setState((s) => ({
@@ -759,6 +760,11 @@ export default function App({ lang }) {
           setStack(null);
           setPhase('login');
         }}
+        onLab={(key, on) => {
+          setState((s) => ({ ...s, profile: { ...s.profile, labs: { ...(s.profile?.labs || {}), [key]: on } } }));
+          if (!on && tierProg === 'WE') setTierProg(null);
+          say(t(on ? 'as2.labOn' : 'as2.labOff', { name: t(`as2.lab.${key}`) }));
+        }}
         onHotels={(on) => {
           setState((s) => ({ ...s, profile: { ...s.profile, labs: { ...(s.profile?.labs || {}), hotels: on } } }));
           if (!on) {
@@ -807,6 +813,17 @@ export default function App({ lang }) {
         onSave={saveStay}
         onDelete={deleteStay}
         onCancel={() => setStack(view.back ? { name: view.back } : null)}
+      />
+    );
+  } else if (view?.name === 'tieradd' && view.program === 'WE') {
+    content = (
+      <PaTierAdd
+        key="WE"
+        entry={progEntry(profile, 'WE')}
+        ctx={ctx}
+        onSave={(e, o) => saveTier(e, o, view.queue || [])}
+        onDelete={() => removeTier('WE')}
+        onClose={() => setStack(progEntry(profile, 'WE') && view.from !== 'wallet' ? null : { name: 'wallet' })}
       />
     );
   } else if (view?.name === 'tieradd' && view.program === 'SQ') {
@@ -888,6 +905,8 @@ export default function App({ lang }) {
           onAddStay={() => setStack({ name: 'stay' })}
         />
       );
+    } else if (cur === 'WE' && hasProgram(profile, 'WE')) {
+      content = <ParataView key="WE" ctx={ctx} head={head} footer={<FriendsSection ctx={ctx} box={friendsBox} />} onOpen={open} />;
     } else if (cur === 'SQ' && kfProg) {
       content = <KrisFlyerView key="SQ" prog={kfProg} ctx={ctx} head={head} footer={<FriendsSection ctx={ctx} box={friendsBox} />} onOpen={open} />;
     } else if (cur === 'AS' && asProg) {

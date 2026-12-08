@@ -16,6 +16,8 @@ import { flightSP, spFor, METHOD, METHODS, methodFor, asCategory, CAT, isOwn, as
 import { AsStrip, ProgSwitch } from './Wallet.jsx';
 import { AcStrip, StayRow } from './Accor.jsx';
 import { KfStrip, KfEarnCard } from './KrisFlyer.jsx';
+import { PaStrip, PaEarnCard } from './Parata.jsx';
+import { paMilesFor } from './parata.js';
 import { emFor } from './krisflyer.js';
 import { stayDate, stayNights, stayPoints, acSummary, isBonusStay } from './accor.js';
 
@@ -41,6 +43,7 @@ export function FlightRow({ f, ctx, selected, onClick, pick }) {
   const c = flightCost(f, flights, trips, ctx.asProg);
   const sp = f.program === 'AS' ? flightSP(f, ctx.asProg).sp : 0;
   const em = f.program === 'SQ' ? emFor(f).em : 0;
+  const pam = f.program === 'WE' ? paMilesFor(f).mi : 0;
   const bd = baselineDate(profile);
   const excluded = bd && f.date <= bd;
   return (
@@ -67,6 +70,11 @@ export function FlightRow({ f, ctx, selected, onClick, pick }) {
             <>
               <span className="chip"><b>+{fmtNum(flightSP(f, ctx.asProg).sp)}</b>SP</span>
               <span className="badge cr-AS">{t('prog.AS')}</span>
+            </>
+          ) : f.program === 'WE' ? (
+            <>
+              <span className="chip"><b>+{fmtNum(pam)}</b>{t('unit.mile')}</span>
+              <span className="badge cr-SQ">{t('p.WE.short')}</span>
             </>
           ) : f.program === 'SQ' ? (
             <>
@@ -308,6 +316,7 @@ export function TierCarousel({ ctx, goals, alliance, onProgram, onAddProgram }) 
   const slides = list.map((w) =>
     w.program === 'KE' ? <TierStrip key="KE" goals={goals} profile={ctx.profile} onClick={() => onProgram('KE')} />
       : w.program === 'AS' ? <AsStrip key="AS" prog={w} ctx={ctx} onClick={() => onProgram('AS')} />
+      : w.program === 'WE' ? <PaStrip key="WE" ctx={ctx} onClick={() => onProgram('WE')} />
       : w.program === 'SQ' ? <KfStrip key="SQ" prog={w} ctx={ctx} onClick={() => onProgram('SQ')} />
       : w.program === 'ALL' ? <AcStrip key="ALL" prog={ctx.acProg || w} ctx={ctx} onClick={() => onProgram('ALL')} /> : null,
   ).filter(Boolean);
@@ -523,7 +532,8 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
   const cost = flightCost(f, flights, trips, ctx.asProg);
   const isAS = f.program === 'AS';
   const isKF = f.program === 'SQ';
-  const units = isAS ? flightSP(f, ctx.asProg).sp : isKF ? emFor(f).em : e;
+  const isPAf = f.program === 'WE';
+  const units = isAS ? flightSP(f, ctx.asProg).sp : isKF ? emFor(f).em : isPAf ? paMilesFor(f).mi : e;
   const U = isAS ? t('unit.point') : isKF ? 'EM' : t('unit.mile');
   const trip = f.tripId ? trips[f.tripId] : null;
   const sibs = f.tripId ? tripFlights(flights, f.tripId) : [f];
@@ -581,7 +591,7 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
         </div>
       )}
       <div className="pad" style={{ marginTop: 14 }}>
-        {f.program === 'SQ' ? <KfEarnCard f={f} ctx={ctx} prog={ctx.kfProg} /> : f.program === 'AS' ? <AsEarnCard f={f} ctx={ctx} /> : (
+        {f.program === 'WE' ? <PaEarnCard f={f} ctx={ctx} /> : f.program === 'SQ' ? <KfEarnCard f={f} ctx={ctx} prog={ctx.kfProg} /> : f.program === 'AS' ? <AsEarnCard f={f} ctx={ctx} /> : (
         <div className="card">
           <div className="card-h"><span>{t('fd.keEarn')}</span><span className={`badge ${f.credit === 'ST' || f.credit === 'OT' ? `cr-${f.credit}` : 'gray'}`}>{CREDIT[f.credit]?.label}</span></div>
           {f.credit === 'NONE' ? (

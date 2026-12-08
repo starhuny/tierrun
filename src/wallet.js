@@ -13,7 +13,7 @@ export const PROGRAMS = {
   CX: { id: 'CX', name: '캐세이퍼시픽 Cathay 멤버십', short: '캐세이', airline: 'CX', alliance: 'OW', soon: true },
   SQ: { id: 'SQ', name: '싱가포르항공 크리스플라이어', short: '싱가포르항공', airline: 'SQ', alliance: 'SA' },
   TK: { id: 'TK', name: '터키항공 Miles&Smiles', short: '터키항공', airline: 'TK', alliance: 'SA', soon: true },
-  WE: { id: 'WE', name: '파라타항공 클럽 파라타', short: '파라타', airline: 'WE', alliance: null, soon: true },
+  WE: { id: 'WE', name: '파라타항공 마일리지', short: '파라타', airline: 'WE', alliance: null, lab: 'parata' },
 };
 tProps(PROGRAMS.KE, { name: 'p.KE.name', short: 'prog.KE' });
 tProps(PROGRAMS.AS, { name: 'p.AS.name', short: 'prog.AS' });
@@ -36,13 +36,17 @@ function rawWallet(profile) {
 // 실험실: 호텔(아코르) 기능. 꺼져 있으면 지갑·목록·지도에서 숨김 (기록은 그대로 둠)
 // 예전 사용자는 불러올 때 아코르를 쓰고 있었으면 켜 둠 (App.jsx loadFrom)
 export const hotelsOn = (profile) => profile?.labs?.hotels ?? rawWallet(profile).some((w) => PROGRAMS[w.program].hotel);
+// 실험실: 파라타 등 (profile.labs.<key>)
+export const labOn = (profile, key) => !!profile?.labs?.[key];
 // { all: true } 면 숨긴 것까지 (지갑을 저장할 때)
 export function walletOf(profile, { all } = {}) {
   const w = rawWallet(profile);
-  return all || hotelsOn(profile) ? w : w.filter((x) => !PROGRAMS[x.program].hotel);
+  if (all) return w;
+  return w.filter((x) => (!PROGRAMS[x.program].hotel || hotelsOn(profile)) && (!PROGRAMS[x.program].lab || labOn(profile, PROGRAMS[x.program].lab)));
 }
 // 추가할 수 있는 프로그램 목록 (호텔이 꺼져 있으면 아코르 빼고)
-export const programList = (profile) => PROGRAM_LIST.filter((p) => !p.hotel || hotelsOn(profile));
+// 실험실이 꺼진 프로그램은 '지원 예정'으로 보여 줌
+export const programList = (profile) => PROGRAM_LIST.filter((p) => !p.hotel || hotelsOn(profile)).map((p) => (p.lab && !labOn(profile, p.lab) ? Object.create(p, { soon: { value: true } }) : p));
 export const progEntry = (profile, id) => walletOf(profile).find((p) => p.program === id) || null;
 export const hasProgram = (profile, id) => !!progEntry(profile, id);
 
@@ -59,6 +63,7 @@ export function defaultProgram(airline, profile) {
   // 스타얼라이언스(아시아나 제외)·스쿠트 + 지갑에 크리스플라이어가 있으면 크리스플라이어로
   const a = String(airline || '').toUpperCase();
   if ((a === 'TR' || (al === 'SA' && a !== 'OZ')) && hasProgram(profile, 'SQ')) return 'SQ';
+  if (a === 'WE' && hasProgram(profile, 'WE')) return 'WE';
   return 'KE';
 }
 export const allianceOfProgram = (id) => PROGRAMS[id]?.alliance || null;

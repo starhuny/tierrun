@@ -3,6 +3,7 @@ import { findAirport } from './airports.js';
 import { KE_ROUTE_MILES, KE_CLASS_RATES, AIRLINE, DEFAULT_RULES, cabinFromClass } from './skypass.js';
 import { spFor, methodFor } from './alaska.js';
 import { emFor } from './krisflyer.js';
+import { paMilesFor } from './parata.js';
 import { t, getLang, locale, dateLabel } from './i18n.js';
 
 /* ───────── 날짜·숫자 ───────── */
@@ -93,7 +94,7 @@ export const isPast = (f, today) => f.date < today;
 
 /* ───────── 여정·비용 ───────── */
 // 단가 계산 단위: 스카이패스 편은 적립 마일, 알래스카 편은 상태포인트(SP)
-export const unitsOf = (f, asProg) => (f.program === 'AS' ? spFor(f, methodFor(asProg, f.date)).sp : f.program === 'SQ' ? emFor(f).em : earnedMiles(f));
+export const unitsOf = (f, asProg) => (f.program === 'AS' ? spFor(f, methodFor(asProg, f.date)).sp : f.program === 'SQ' ? emFor(f).em : f.program === 'WE' ? paMilesFor(f).mi : earnedMiles(f));
 export function sortFlights(list) {
   return [...list].sort((a, b) => (a.date + (a.dep || '99')).localeCompare(b.date + (b.dep || '99')));
 }

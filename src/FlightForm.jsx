@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AIRLINES, AIRLINE, CREDIT, CABINS, CABIN, cabinFromClass, AIRLINE_GROUPS } from './skypass.js';
 import { kfClassRate, kfDefaultRate, emFor } from './krisflyer.js';
 import { SqFields, kfEligible } from './KrisFlyer.jsx';
+import { PaFields } from './Parata.jsx';
+import { paMilesFor } from './parata.js';
 import { defaultProgram, hasProgram, progEntry, walletOf, PROGRAMS } from './wallet.js';
 import { spFor, methodFor, METHODS, METHOD, CATS, CAT, asCategory, isOwn, isOneworld, METHOD_FROM_YEAR, LEGACY } from './alaska.js';
 import { findAirport, cityName } from './airports.js';
@@ -27,7 +29,7 @@ function auto(s, changed, profile) {
   // 적립 프로그램: 원월드 항공사 + 지갑에 알래스카가 있으면 알래스카로
   if (changed.includes('airline') && !n.programTouched) n.program = defaultProgram(code, profile);
   if (changed.includes('program') && n.program !== 'AS' && n.program !== 'SQ' && !n.creditTouched) n.credit = defaultCredit(code);
-  if (n.program === 'AS' || n.program === 'SQ') n.credit = 'NONE';
+  if (n.program === 'AS' || n.program === 'SQ' || n.program === 'WE') n.credit = 'NONE';
   // 크리스플라이어: 예약 클래스 표에 있으면 그 적립률, 없으면 좌석 등급으로 추정 (직접 고친 값은 그대로)
   if (n.program === 'SQ' && ['cls', 'airline', 'program', 'cabin'].some((k) => changed.includes(k)) && (kfClassRate(code, n.cls) != null || !n.kfRateTouched)) n.rate = kfDefaultRate({ ...n, airline: code });
   if ((changed.includes('airline') || changed.includes('from') || changed.includes('to')) && !n.baseTouched) {
@@ -102,15 +104,15 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
     () => segs.map((s) => ({
       id: s.id || s.key, airline: (s.airline || '').toUpperCase(), flightNo: s.flightNo.trim(), date: s.date, dep: s.dep, arr: s.arr, arrOffset: +s.arrOffset || 0,
       from: s.from, to: s.to, cls: (s.cls || '').toUpperCase(), cabin: s.cabin || 'Y', rate: s.rate == null ? 100 : +s.rate, baseMiles: s.baseMiles == null ? 0 : +s.baseMiles,
-      baseSource: s.baseSource || 'manual', milesOverride: s.showOverride && s.milesOverride != null ? +s.milesOverride : null, credit: s.program === 'AS' || s.program === 'SQ' ? 'NONE' : s.credit,
-      program: s.program === 'AS' || s.program === 'SQ' ? s.program : 'KE', usd: s.usd == null || s.usd === '' ? null : +s.usd, award: !!s.award, awardPts: s.awardPts == null || s.awardPts === '' ? null : +s.awardPts, asCat: s.asCat || '',
+      baseSource: s.baseSource || 'manual', milesOverride: s.showOverride && s.milesOverride != null ? +s.milesOverride : null, credit: ['AS', 'SQ', 'WE'].includes(s.program) ? 'NONE' : s.credit,
+      program: ['AS', 'SQ', 'WE'].includes(s.program) ? s.program : 'KE', usd: s.usd == null || s.usd === '' ? null : +s.usd, award: !!s.award, awardPts: s.awardPts == null || s.awardPts === '' ? null : +s.awardPts, asCat: s.asCat || '',
       price: priceMode === 'each' ? s.price : null, note: s.note || '',
       aircraft: normAircraft(s.aircraft), reg: String(s.reg || '').trim().toUpperCase(),
       sched: s.sched && (s.sched.dep || s.sched.arr) ? s.sched : null,
     })),
     [segs, priceMode],
   );
-  const totalMiles = flightsOut.reduce((a, f) => a + earnedMiles(f), 0);
+  const totalMiles = flightsOut.reduce((a, f) => a + (f.program === 'WE' ? paMilesFor(f).mi : earnedMiles(f)), 0);
   const totalPts = flightsOut.reduce((a, f) => a + flightPoints(f), 0);
   const totalEM = flightsOut.reduce((a, f) => a + (f.program === 'SQ' ? emFor(f).em : 0), 0);
   const totalSP = flightsOut.reduce((a, f) => a + (f.program === 'AS' ? spFor(f, methodFor(asProg, f.date)).sp : 0), 0);
@@ -153,7 +155,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
           aircraft: normAircraft(x.aircraft || prev?.aircraft || ''),
         });
         if (!s.programTouched) s.program = defaultProgram(code, profile);
-        if (s.program === 'AS' || s.program === 'SQ') s.credit = 'NONE';
+        if (['AS', 'SQ', 'WE'].includes(s.program)) s.credit = 'NONE';
         const b = baseMilesFor(code, s.from, s.to);
         if (b.miles != null) s = { ...s, baseMiles: b.miles, baseSource: b.source, baseTouched: false };
         else if (x.distanceMiles) s = { ...s, baseMiles: Math.round(x.distanceMiles), baseSource: 'ai', baseTouched: true };
@@ -289,7 +291,8 @@ function groupsFor(profile) {
 function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, onChange, onRemove }) {
   const hasAS = hasProgram(profile, 'AS');
   const hasSQ = hasProgram(profile, 'SQ');
-  const progOpts = [['KE', t('ff.progKE')], ...(hasAS || s.program === 'AS' ? [['AS', t('ff.progAS')]] : []), ...(hasSQ || s.program === 'SQ' ? [['SQ', t('prog.SQ')]] : [])];
+  const hasWE = hasProgram(profile, 'WE');
+  const progOpts = [['KE', t('ff.progKE')], ...(hasAS || s.program === 'AS' ? [['AS', t('ff.progAS')]] : []), ...(hasSQ || s.program === 'SQ' ? [['SQ', t('prog.SQ')]] : []), ...((hasWE && s.airline === 'WE') || s.program === 'WE' ? [['WE', t('p.WE.short')]] : [])];
   const known = AIRLINE[s.airline];
   const [custom, setCustom] = useState(!known && !!s.airline);
   const [lk, setLk] = useState(null); // { busy } | { ok, text, source, legs }
@@ -368,7 +371,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
         </label>
         <label className="field">
           <span>{t('ff.cls')} <span className="faint">{t('ff.optional')}</span></span>
-          <input className="input" value={s.cls} maxLength={1} placeholder={t('ff.clsPh')} style={{ textTransform: 'uppercase', fontWeight: 700 }} onChange={(ev) => onChange({ cls: ev.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase() })} />
+          <input className="input" value={s.cls} maxLength={s.airline === 'WE' ? 2 : 1} placeholder={t('ff.clsPh')} style={{ textTransform: 'uppercase', fontWeight: 700 }} onChange={(ev) => onChange({ cls: ev.target.value.replace(s.airline === 'WE' ? /[^a-zA-Z1-3]/g : /[^a-zA-Z]/g, '').toUpperCase() })} />
         </label>
       </div>
       {err.date && <div className="err-t">{t('ff.needDate')}</div>}
@@ -452,7 +455,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
       )}
       {!hasAS && s.program !== 'AS' && isOneworld(s.airline) && <div className="help" style={{ marginTop: -4 }}>{t('ff.owHint')}</div>}
       {!hasSQ && s.program !== 'SQ' && kfEligible(s.airline) && <div className="help" style={{ marginTop: -4 }}>{t('ff.saHint')}</div>}
-      {s.program === 'SQ' ? <SqFields s={s} onChange={(p) => onChange('rate' in p ? { ...p, kfRateTouched: true } : p)} /> : s.program === 'AS' ? <AsFields s={s} prog={asProg} onChange={onChange} gc={gc} /> : (<>
+      {s.program === 'WE' ? <PaFields s={s} /> : s.program === 'SQ' ? <SqFields s={s} onChange={(p) => onChange('rate' in p ? { ...p, kfRateTouched: true } : p)} /> : s.program === 'AS' ? <AsFields s={s} prog={asProg} onChange={onChange} gc={gc} /> : (<>
       <div className="field">
         <span>{t('ff.credit')}</span>
         <Seg small light options={Object.entries(CREDIT).map(([k, v]) => [k, v.short])} value={s.credit} onChange={(v) => onChange({ credit: v, creditTouched: true })} />

@@ -1,12 +1,12 @@
 // 앱 설정: 언어, 실험실(호텔), 데이터·계정, 문의·버그 제보
 import { useState } from 'react';
 import { t, LANGS, getLangPref, getLang, setLang, deviceLang } from './i18n.js';
-import { hotelsOn } from './wallet.js';
+import { hotelsOn, labOn } from './wallet.js';
 import { Icon, Seg } from './ui.jsx';
 
 const FEEDBACK_TO = 'bpplefly@gmail.com';
 
-export default function AppSettings({ profile, user, onRename, mode, note, flightCount = 0, onHotels, onExport, onImport, onReset, onSignOut, onSample, onFlighty, onFeedback, onClose }) {
+export default function AppSettings({ profile, user, onRename, onLab, mode, note, flightCount = 0, onHotels, onExport, onImport, onReset, onSignOut, onSample, onFlighty, onFeedback, onClose }) {
   const [pref, setPref] = useState(getLangPref);
   const dev = LANGS.find((l) => l.id === deviceLang());
   const hotels = hotelsOn(profile);
@@ -36,7 +36,7 @@ export default function AppSettings({ profile, user, onRename, mode, note, fligh
         {profile && onRename && <NameField name={profile.name || user?.name || ''} onSave={onRename} />}
 
         <div className="field">
-          <span>{t('settings.language')} · Language</span>
+          <span>{t('settings.language')}{getLang() === 'en' ? '' : ' · Language'}</span>
           <Seg small options={[['auto', t('as2.auto')], ...LANGS.map((l) => [l.id, l.label])]} value={pref} onChange={choose} />
           <p className="help" style={{ margin: '6px 0 0' }}>{t('as2.autoHelp', { lang: dev?.label || 'English' })}</p>
         </div>
@@ -49,6 +49,13 @@ export default function AppSettings({ profile, user, onRename, mode, note, fligh
               <Icon name="bed" size={18} />
               <span><b>{t('as2.hotels')}</b><small>{t('as2.hotelsSub')}</small></span>
               <i className={`sw ${hotels ? 'on' : ''}`} aria-hidden="true" />
+            </button>
+          ) : null}
+          {profile ? (
+            <button type="button" className="labrow" role="switch" aria-checked={labOn(profile, 'parata')} onClick={() => onLab('parata', !labOn(profile, 'parata'))} style={{ marginTop: 8 }}>
+              <Icon name="plane" size={18} />
+              <span><b>{t('as2.lab.parata')}</b><small>{t('as2.parataSub')}</small></span>
+              <i className={`sw ${labOn(profile, 'parata') ? 'on' : ''}`} aria-hidden="true" />
             </button>
           ) : (
             <p className="help" style={{ margin: 0 }}>{t('as2.needProfile')}</p>

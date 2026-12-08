@@ -11,6 +11,7 @@ import { PROGRAMS, PROGRAM_LIST, walletOf, allianceLabel, programList } from './
 import { Icon, AirlineMark, Bar, Seg, NumInput, Ring, CardFace } from './ui.jsx';
 import { acFace } from './Accor.jsx';
 import { kfFace } from './KrisFlyer.jsx';
+import { paFace } from './Parata.jsx';
 export { CardFace };
 
 const city = (c) => cityName(findAirport(c)) || c || '?';
@@ -44,6 +45,7 @@ export function faceFor(entry, ctx, goals) {
   if (entry.program === 'KE') return keFace(ctx.profile, goals);
   if (entry.program === 'AS') return asFace(entry, ctx.flights, ctx.today);
   if (entry.program === 'SQ') return kfFace(entry, ctx.flights, ctx.today);
+  if (entry.program === 'WE') return paFace(ctx.flights, ctx.today);
   if (entry.program === 'ALL') return acFace(ctx.acProg || entry, ctx.stays || [], ctx.today);
   return null;
 }
