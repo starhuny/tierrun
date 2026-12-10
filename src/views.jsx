@@ -74,7 +74,7 @@ export function FlightRow({ f, ctx, selected, onClick, pick }) {
           ) : f.program === 'WE' ? (
             <>
               <span className="chip"><b>+{fmtNum(pam)}</b>{t('unit.mile')}</span>
-              <span className="badge cr-SQ">{t('p.WE.short')}</span>
+              <span className="badge cr-WE">{t('p.WE.short')}</span>
             </>
           ) : f.program === 'SQ' ? (
             <>

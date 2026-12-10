@@ -9,6 +9,7 @@ import { aircraftTop } from './aircraft.js';
 import { AS_TIER } from './alaska.js';
 import { AC_TIER } from './accor.js';
 import { KF_TIER } from './krisflyer.js';
+import { PA_BG } from './Parata.jsx';
 import { CardFace } from './Wallet.jsx';
 import Globe from './Globe.jsx';
 
@@ -82,7 +83,7 @@ function KfChip({ w }) {
 }
 const paOf = (fr) => (fr.wallet || []).find((w) => w.program === 'WE' && w.balance != null) || null;
 function PaChip({ w }) {
-  return <span className="tier-chip num" style={{ background: 'linear-gradient(135deg,#3a4d8f,#16224a)', color: '#fff' }}>{t('fr.paChip', { n: fmtNum(w.balance) })}</span>;
+  return <span className="tier-chip num" style={{ background: PA_BG, color: '#fff' }}>{t('fr.paChip', { n: fmtNum(w.balance) })}</span>;
 }
 function KeChip({ fr }) {
   const tr = TIER[fr.tier] || TIER.SKYPASS;

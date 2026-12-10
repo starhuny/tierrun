@@ -7,7 +7,9 @@ import { paSummary, paMilesFor, paExpiry, paRouteKnown, paClassRate, PA_START } 
 import { Icon, AirlineMark, CardFace, RateSlider } from './ui.jsx';
 
 const city = (c) => cityName(findAirport(c)) || c || '?';
-const BG = 'linear-gradient(135deg,#3a4d8f 0%,#24346b 55%,#16224a 100%)';
+// 파라타 홈페이지 남색(#0d2559) 기준
+export const PA_BG = 'linear-gradient(135deg,#253b6b 0%,#0d2559 55%,#091a40 100%)';
+const BG = PA_BG;
 
 /* ───────── 지갑 카드 ───────── */
 export function paFace(flights, today) {
@@ -121,7 +123,7 @@ export function PaEarnCard({ f, ctx }) {
   const past = f.date < ctx.today;
   return (
     <div className="card">
-      <div className="card-h"><span>{t('pa.detailH')}</span><span className="badge cr-SQ">{t('pa.lab')}</span></div>
+      <div className="card-h"><span>{t('pa.detailH')}</span><span className="badge cr-WE">{t('pa.lab')}</span></div>
       <div className="calc num">
         <span className="muted">{t('asd.calc')}</span><b style={{ fontSize: 14 }}>{r.why}</b>
         <div className="eq">

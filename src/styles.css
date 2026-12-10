@@ -841,3 +841,5 @@ select.input { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 /* 크리스플라이어 */
 .badge.cr-SQ { background: light-dark(#e3e8f7, #1b2552); color: light-dark(#1d2f6f, #b9c6f5); }
 .tierpick.kf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 클럽파라타 (파라타 홈페이지 남색) */
+.badge.cr-WE { background: light-dark(#e2e7f2, #0d2559); color: light-dark(#0d2559, #c9d4f0); }
