@@ -164,6 +164,17 @@ async function firebaseAdapter(cfg) {
       await fs.deleteDoc(fs.doc(store, 'yir', `${year}_${adapter.user.id}`));
     },
   };
+  // 홈 화면 위젯용 숫자: widgets/{키} (키를 아는 사람은 로그인 없이 한 건 읽기 가능)
+  adapter.widget = {
+    async put(key, d) {
+      if (!adapter.user || !key) return;
+      await fs.setDoc(fs.doc(store, 'widgets', key), { uid: adapter.user.id, d, t: fs.serverTimestamp() });
+    },
+    async drop(key) {
+      if (!adapter.user || !key) return;
+      await fs.deleteDoc(fs.doc(store, 'widgets', key));
+    },
+  };
   adapter.social = {
     async ensureInvite(token) {
       if (!adapter.user || !token) return;

@@ -34,6 +34,7 @@ import { flightSP } from './alaska.js';
 })();
 import Settings, { emptyProfile } from './Settings.jsx';
 import AppSettings from './AppSettings.jsx';
+import { newWidgetKey, widgetLink, buildWidget } from './widget.js';
 import { KfTierAdd, KrisFlyerView } from './KrisFlyer.jsx';
 import { PaTierAdd, ParataView } from './Parata.jsx';
 import { canAddToHome, localHint, setLocalHint } from './hints.js';
@@ -232,6 +233,41 @@ export default function App({ lang }) {
     }, 1500);
     return () => clearTimeout(timer);
   }, [social, profile, flights, goals, today, ad, state.stays, fx]);
+  // ── 홈 화면 위젯용 주소 (설정에서 켠 경우에만) ──
+  const widgetStore = phase === 'ready' && ad?.mode === 'firebase' && ad?.user ? ad.widget : null;
+  const widgetKey = profile?.widgetKey || '';
+  const widgetBusy = useRef(false);
+  const lastWidget = useRef('');
+  const [widgetErr, setWidgetErr] = useState('');
+  const widgetMsg = (e) => t(String(e?.code || e?.message || '').includes('permission') ? 'as2.widgetRules' : 'as2.widgetFail');
+  useEffect(() => {
+    if (!widgetStore || !widgetKey || !profile || profile.sample) return;
+    const d = buildWidget(profile, goals);
+    const json = widgetKey + JSON.stringify(d);
+    if (json === lastWidget.current) return;
+    const timer = setTimeout(() => {
+      if (widgetBusy.current) return;
+      widgetStore.put(widgetKey, d).then(() => { lastWidget.current = json; setWidgetErr(''); }).catch((e) => setWidgetErr(widgetMsg(e)));
+    }, 1500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [widgetStore, widgetKey, profile, goals]);
+  // 예전 주소를 먼저 지우고(실패하면 그대로 둠) 새 키로 바꾸거나 끔
+  const changeWidget = async (next) => {
+    if (!widgetStore || widgetBusy.current) return;
+    widgetBusy.current = true;
+    try {
+      if (widgetKey) await widgetStore.drop(widgetKey);
+      lastWidget.current = '';
+      setWidgetErr('');
+      setState((s) => (s.profile ? { ...s, profile: { ...s.profile, widgetKey: next } } : s));
+      say(t(!next ? 'as2.widgetOff' : widgetKey ? 'as2.widgetRenewed' : 'as2.widgetOn'));
+    } catch (e) {
+      setWidgetErr(widgetMsg(e));
+    } finally {
+      widgetBusy.current = false;
+    }
+  };
   const together = useMemo(() => togetherMap(flights, friends, today), [flights, friends, today]);
   // 새 버전 배포 알림 (열어 둔 화면이 예전 버전이면 새로고침 안내)
   const [newVer, setNewVer] = useState(false);
@@ -711,7 +747,7 @@ export default function App({ lang }) {
         isSetup={!!view.setup}
         onSave={(p) => {
           const rest = view.setup ? (setupPick?.programs || []).filter((x) => x !== 'KE') : [];
-          setState((s) => ({ ...s, profile: { ...p, invite: p.invite || s.profile?.invite, ...(view.setup ? { wallet: [{ program: 'KE' }] } : {}) } }));
+          setState((s) => ({ ...s, profile: { ...p, invite: p.invite || s.profile?.invite, widgetKey: s.profile?.widgetKey || '', ...(view.setup ? { wallet: [{ program: 'KE' }] } : {}) } }));
           setSetupPick(null);
           if (rest.length) {
             setStack({ name: 'tieradd', program: rest[0], queue: rest.slice(1) });
@@ -738,18 +774,20 @@ export default function App({ lang }) {
         onSample={loadSample}
         onFlighty={() => setStack({ name: 'import' })}
         onFeedback={() => say(t('as2.fb.toast'))}
-        onExport={() => JSON.stringify({ app: 'tierrun', v: 1, ...state })}
+        onExport={() => JSON.stringify({ app: 'tierrun', v: 1, ...state, profile: profile ? { ...profile, widgetKey: undefined } : null })}
+        widget={widgetStore && profile && !profile.sample && hasProgram(profile, 'KE') ? { link: widgetKey ? widgetLink(widgetKey) : '', err: widgetErr, onToggle: (on) => changeWidget(on ? newWidgetKey() : ''), onRenew: () => changeWidget(newWidgetKey()) } : null}
         onImport={(txt) => {
           try {
             const d = JSON.parse(txt);
             if (!Array.isArray(d.flights)) return false;
-            setState({ profile: d.profile || profile, flights: d.flights, trips: d.trips || {}, stays: d.stays || [] });
+            setState({ profile: d.profile ? { ...d.profile, widgetKey } : profile, flights: d.flights, trips: d.trips || {}, stays: d.stays || [] });
             return true;
           } catch {
             return false;
           }
         }}
         onReset={() => {
+          if (widgetKey) widgetStore?.drop(widgetKey).catch(() => {});
           setState({ profile: null, flights: [], trips: {}, stays: [] });
           setStack(null);
         }}

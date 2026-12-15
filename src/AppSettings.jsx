@@ -6,7 +6,7 @@ import { Icon, Seg } from './ui.jsx';
 
 const FEEDBACK_TO = 'bpplefly@gmail.com';
 
-export default function AppSettings({ profile, user, onRename, onLab, mode, note, flightCount = 0, onHotels, onExport, onImport, onReset, onSignOut, onSample, onFlighty, onFeedback, onClose }) {
+export default function AppSettings({ profile, user, onRename, onLab, mode, note, flightCount = 0, onHotels, onExport, onImport, onReset, onSignOut, onSample, onFlighty, onFeedback, widget, onClose }) {
   const [pref, setPref] = useState(getLangPref);
   const dev = LANGS.find((l) => l.id === deviceLang());
   const hotels = hotelsOn(profile);
@@ -62,6 +62,8 @@ export default function AppSettings({ profile, user, onRename, onLab, mode, note
           )}
         </div>
 
+        {widget && <WidgetLink {...widget} />}
+
         <div className="segcard">
           <div className="sh">{t('as2.dataAccount')}</div>
           <div className="help" style={{ marginTop: -6 }}>{mode === 'artifact' ? t('st.savedMine') : mode === 'firebase' ? t('st.savedGoogle', { who: user?.email || user?.name || '' }) : note}</div>
@@ -83,6 +85,40 @@ export default function AppSettings({ profile, user, onRename, onLab, mode, note
 
         <Feedback user={user} flightCount={flightCount} onSent={onFeedback} />
       </div>
+    </div>
+  );
+}
+
+// 홈 화면 위젯용 주소: 켜기·끄기, 복사, 새로 만들기
+function WidgetLink({ link, err, onToggle, onRenew }) {
+  const [msg, setMsg] = useState('');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setMsg(t('as2.widgetCopied'));
+    } catch {
+      setMsg(t('st.copyBlocked'));
+    }
+  };
+  return (
+    <div className="field">
+      <span>{t('as2.widget')}</span>
+      <button type="button" className="labrow" role="switch" aria-checked={!!link} onClick={() => { setMsg(''); onToggle(!link); }}>
+        <Icon name="share" size={18} />
+        <span><b>{t('as2.widgetName')}</b><small>{t('as2.widgetSub')}</small></span>
+        <i className={`sw ${link ? 'on' : ''}`} aria-hidden="true" />
+      </button>
+      {link && (
+        <>
+          <input className="input" readOnly value={link} aria-label={t('as2.widget')} onFocus={(e) => e.currentTarget.select()} style={{ marginTop: 8 }} />
+          <div className="row2" style={{ marginTop: 8 }}>
+            <button type="button" className="btn sm sky" onClick={copy}><Icon name="copy" size={15} />{t('as2.widgetCopy')}</button>
+            <button type="button" className="btn sm" onClick={() => { setMsg(''); onRenew(); }}>{t('as2.widgetRenew')}</button>
+          </div>
+          <p className="help" style={{ margin: '6px 0 0' }}>{t('as2.widgetHelp')}</p>
+        </>
+      )}
+      {(err || msg) && <div className="ai-note">{err || msg}</div>}
     </div>
   );
 }
