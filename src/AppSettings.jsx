@@ -119,6 +119,13 @@ function WidgetLink({ link, err, onToggle, onRenew }) {
         </>
       )}
       {(err || msg) && <div className="ai-note">{err || msg}</div>}
+      <details className="help" style={{ marginTop: 8 }}>
+        <summary style={{ cursor: 'pointer', fontWeight: 700 }}>{t('as2.widgetHow')}</summary>
+        <ol style={{ margin: '6px 0 0', paddingLeft: 18, lineHeight: 1.6 }}>
+          {[1, 2, 3, 4].map((i) => <li key={i}>{t(`as2.widgetStep${i}`)}</li>)}
+        </ol>
+        <p style={{ margin: '6px 0 0' }}>{t('as2.widgetNeed')}</p>
+      </details>
     </div>
   );
 }
