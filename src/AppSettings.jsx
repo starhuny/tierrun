@@ -92,10 +92,13 @@ export default function AppSettings({ profile, user, onRename, onLab, mode, note
 // 홈 화면 위젯용 주소: 켜기·끄기, 복사, 새로 만들기
 function WidgetLink({ link, err, onToggle, onRenew }) {
   const [msg, setMsg] = useState('');
-  const copy = async () => {
+  const [goal, setGoal] = useState('');
+  // 목적을 비워 두면 [목적] 자리가 그대로 남아서 Claude에 붙여 넣은 뒤 고칠 수 있음
+  const prompt = t('as2.widgetPrompt', { goal: goal.trim() || t('as2.widgetGoalSlot'), link });
+  const copyText = async (text, done) => {
     try {
-      await navigator.clipboard.writeText(link);
-      setMsg(t('as2.widgetCopied'));
+      await navigator.clipboard.writeText(text);
+      setMsg(done);
     } catch {
       setMsg(t('st.copyBlocked'));
     }
@@ -112,10 +115,16 @@ function WidgetLink({ link, err, onToggle, onRenew }) {
         <>
           <input className="input" readOnly value={link} aria-label={t('as2.widget')} onFocus={(e) => e.currentTarget.select()} style={{ marginTop: 8 }} />
           <div className="row2" style={{ marginTop: 8 }}>
-            <button type="button" className="btn sm sky" onClick={copy}><Icon name="copy" size={15} />{t('as2.widgetCopy')}</button>
+            <button type="button" className="btn sm sky" onClick={() => copyText(link, t('as2.widgetCopied'))}><Icon name="copy" size={15} />{t('as2.widgetCopy')}</button>
             <button type="button" className="btn sm" onClick={() => { setMsg(''); onRenew(); }}>{t('as2.widgetRenew')}</button>
           </div>
           <p className="help" style={{ margin: '6px 0 0' }}>{t('as2.widgetHelp')}</p>
+          <label className="field" style={{ marginTop: 14 }}>
+            <span>{t('as2.widgetGoal')}</span>
+            <input className="input" value={goal} maxLength={120} placeholder={t('as2.widgetGoalPh')} onChange={(e) => { setGoal(e.target.value); setMsg(''); }} />
+          </label>
+          <textarea className="input" readOnly rows={8} value={prompt} aria-label={t('as2.widgetPromptName')} onFocus={(e) => e.currentTarget.select()} style={{ marginTop: 8 }} />
+          <button type="button" className="btn sm sky" style={{ marginTop: 8 }} onClick={() => copyText(prompt, t('as2.widgetPromptCopied'))}><Icon name="copy" size={15} />{t('as2.widgetPromptCopy')}</button>
         </>
       )}
       {(err || msg) && <div className="ai-note">{err || msg}</div>}
