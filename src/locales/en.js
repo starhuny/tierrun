@@ -1240,4 +1240,10 @@ export default {
   'pa.why.manual': "{n} mi × {r}% (set manually)",
   'pa.hintManual': "Using the rate you picked.",
   'pa.resetRate': "Reset to chart value",
+  // 예약번호
+  'fd.pnr': "Booking code",
+  'fd.pnrAdd': "Add booking code",
+  'fd.pnrPh': "e.g. 52M78X",
+  'fd.pnrCopy': "Copy",
+  'fd.pnrCopied': "Copied",
 };

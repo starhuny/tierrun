@@ -397,6 +397,12 @@ export default function App({ lang }) {
     setStack(null);
     say(t('stay.deleted'), () => { setState((s) => ({ ...s, stays: [...(s.stays || []), old] })); setToast(null); });
   };
+  // 예약번호: 이 항공편에 저장하고, 같은 여정에서 아직 비어 있는 편에도 채움
+  const savePnr = (id, pnr) => setState((s) => {
+    const me = s.flights.find((x) => x.id === id);
+    if (!me) return s;
+    return { ...s, flights: s.flights.map((x) => (x.id === id || (pnr && x.tripId && x.tripId === me.tripId && !x.pnr) ? { ...x, pnr } : x)) };
+  });
   const editTrip = (f) => setStack({ name: 'form', tripId: f.tripId, flightId: f.id });
 
   // 여정 정리: 항공편이 하나도 없는 여정은 지우고, 한 편만 남은 여정은 편도로
@@ -916,7 +922,7 @@ export default function App({ lang }) {
   } else if (view?.name === 'detail') {
     const f = flights.find((x) => x.id === view.id);
     content = f ? (
-      <DetailView key={f.id} f={f} ctx={ctx} mobile={mobile} onClose={view.back ? () => setStack({ name: view.back, id: view.backId }) : close} onEdit={() => editTrip(f)} onDelete={deleteFlight} onOpen={open} />
+      <DetailView key={f.id} f={f} ctx={ctx} mobile={mobile} onClose={view.back ? () => setStack({ name: view.back, id: view.backId }) : close} onEdit={() => editTrip(f)} onDelete={deleteFlight} onOpen={open} onPnr={savePnr} />
     ) : (
       <div className="empty"><p>{t('fl.notFound')}</p><button className="btn" onClick={close}>{t('common.back')}</button></div>
     );

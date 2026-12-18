@@ -69,7 +69,7 @@ export function readFlighty(text, existing = [], { withOW = false, withSA = fals
   const C = {
     date: col('Date'), airline: col('Airline'), no: col('Flight'), from: col('From'), to: col('To'), canceled: col('Canceled'),
     dep: col('Gate Departure (Scheduled)'), arr: col('Gate Arrival (Scheduled)'), cabin: col('Cabin Class'), seat: col('Seat'),
-    aircraft: col('Aircraft Type Name'), reg: col('Tail Number'),
+    aircraft: col('Aircraft Type Name'), reg: col('Tail Number'), pnr: col('PNR'),
   };
   const have = new Map(existing.map((f) => [`${String(f.airline).toUpperCase()}|${String(f.flightNo).replace(/^0+/, '')}|${f.date}`, f]));
   const out = [];
@@ -98,6 +98,7 @@ export function readFlighty(text, existing = [], { withOW = false, withSA = fals
       ...(ow ? { program: 'AS', usd: null, award: false, awardPts: null, asCat: '' } : {}),
       ...(sa && !ow ? { program: 'SQ', award: false } : {}),
       aircraft: C.aircraft >= 0 ? normAircraft(r[C.aircraft]) : '', reg: C.reg >= 0 ? String(r[C.reg] || '').trim().toUpperCase() : '',
+      ...(C.pnr >= 0 && String(r[C.pnr] || '').trim() ? { pnr: String(r[C.pnr]).trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12) } : {}),
     };
     if (flight.program === 'SQ') flight.rate = kfDefaultRate(flight);
     const group = ow ? 'OW' : sa ? 'SA' : code === 'KE' ? 'KE' : code === 'OZ' ? 'OZ' : 'ST';

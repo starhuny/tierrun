@@ -1240,4 +1240,10 @@ export default {
   'pa.why.manual': "{n}マイル × {r}%（手動）",
   'pa.hintManual': "選んだ積算率で計算しています。",
   'pa.resetRate': "積算表の値に戻す",
+  // 예약번호
+  'fd.pnr': "予約番号",
+  'fd.pnrAdd': "予約番号を追加",
+  'fd.pnrPh': "例：52M78X",
+  'fd.pnrCopy': "コピー",
+  'fd.pnrCopied': "コピー済み",
 };

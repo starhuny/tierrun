@@ -524,7 +524,40 @@ function AsEarnCard({ f, ctx }) {
 }
 
 /* ───────── 항공편 상세 ───────── */
-export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }) {
+// 예약번호(PNR): 눌러서 입력, 복사 버튼. 내 기록에만 저장 (친구에게 안 보임)
+function PnrCard({ f, onSave }) {
+  const [edit, setEdit] = useState(false);
+  const [v, setV] = useState(f.pnr || '');
+  const [copied, setCopied] = useState(false);
+  const save = () => {
+    setEdit(false);
+    const x = v.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    setV(x);
+    if (x !== (f.pnr || '')) onSave(f.id, x);
+  };
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(f.pnr); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 무시 */ }
+  };
+  return (
+    <div className="pad" style={{ marginTop: 14 }}>
+      <div className="pnr-card">
+        <Icon name="ticket" size={20} />
+        {edit ? (
+          <input className="input pnr-in num" autoFocus value={v} maxLength={12} placeholder={t('fd.pnrPh')} autoCapitalize="characters" autoComplete="off" spellCheck={false}
+            onChange={(e) => setV(e.target.value.toUpperCase())} onBlur={save} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+        ) : (
+          <button type="button" className="pnr-v" onClick={() => setEdit(true)}>
+            <b className="num">{f.pnr || t('fd.pnrAdd')}</b>
+            <small>{t('fd.pnr')}</small>
+          </button>
+        )}
+        {!edit && f.pnr ? <button type="button" className="btn sm" onClick={copy}>{copied ? t('fd.pnrCopied') : t('fd.pnrCopy')}</button> : null}
+      </div>
+    </div>
+  );
+}
+
+export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, onPnr }) {
   const { flights, trips, profile, today } = ctx;
   const a = findAirport(f.from), b = findAirport(f.to);
   const e = earnedMiles(f);
@@ -575,6 +608,8 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen }
         <div className="tm num">{f.arr || '—'}{+f.arrOffset ? <sup>+{f.arrOffset}</sup> : null}</div>
         <div className="sub">{t('fd.arr')}</div>
       </div>
+
+      {onPnr && <PnrCard key={f.id} f={f} onSave={onPnr} />}
 
       {ctx.together?.get(f.id) && (
         <div className="pad" style={{ marginTop: 14 }}>

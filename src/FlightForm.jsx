@@ -110,6 +110,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
       aircraft: normAircraft(s.aircraft), reg: String(s.reg || '').trim().toUpperCase(),
       sched: s.sched && (s.sched.dep || s.sched.arr) ? s.sched : null,
       ...(s.program === 'WE' && s.paManual ? { paManual: true } : {}),
+      ...(s.pnr ? { pnr: s.pnr } : {}),
     })),
     [segs, priceMode],
   );

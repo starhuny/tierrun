@@ -1242,4 +1242,10 @@ export default {
   'pa.why.manual': "{n}마일 × {r}% (직접 고름)",
   'pa.hintManual': "직접 고른 적립률로 계산하고 있어요.",
   'pa.resetRate': "적립표 값으로 되돌리기",
+  // 예약번호
+  'fd.pnr': "예약번호",
+  'fd.pnrAdd': "예약번호 추가",
+  'fd.pnrPh': "예: 52M78X",
+  'fd.pnrCopy': "복사",
+  'fd.pnrCopied': "복사됨",
 };

@@ -843,3 +843,11 @@ select.input { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .tierpick.kf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 /* 클럽파라타 (파라타 홈페이지 남색) */
 .badge.cr-WE { background: light-dark(#e2e7f2, #0d2559); color: light-dark(#0d2559, #c9d4f0); }
+
+/* 예약번호 */
+.pnr-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--bg-2); color: var(--ink); }
+.pnr-card > svg { flex: none; color: var(--ink-3); }
+.pnr-v { flex: 1; text-align: left; background: none; border: 0; padding: 0; color: inherit; min-width: 0; }
+.pnr-v b { display: block; font-size: 18px; font-weight: 800; letter-spacing: .04em; }
+.pnr-v small { display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); margin-top: 1px; }
+.pnr-in { flex: 1; font-size: 18px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
