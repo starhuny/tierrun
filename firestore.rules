@@ -47,6 +47,17 @@ service cloud.firestore {
       allow delete: if signedIn() && id.matches('^[0-9]{4}_' + request.auth.uid + '$');
     }
 
+    // 기내식 사진: 본인만 읽기·삭제, 한 장 900KB 아래 JPEG data URL
+    match /photos/{id} {
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'f', 'img', 'w', 'h', 't'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.f is string && request.resource.data.f.size() < 80
+        && request.resource.data.img is string && request.resource.data.img.size() < 900000
+        && request.resource.data.img.matches('^data:image/jpeg;base64,.*');
+    }
+
     // 홈 화면 위젯용 숫자: 24자 키를 아는 사람은 로그인 없이 한 건 조회 가능, 목록 조회 불가. 쓰기·삭제는 만든 사람만
     match /widgets/{key} {
       allow get: if true;

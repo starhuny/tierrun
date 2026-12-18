@@ -308,7 +308,7 @@ export default function App({ lang }) {
   const acProg = acRaw ? { ...acRaw, eur: effectiveEur(acRaw, fx, DEFAULT_EUR) } : null;
   const hotels = hotelsOn(profile);
   const stays = hotels ? state.stays || [] : [];
-  const ctx = { flights, trips, profile, today, user: ad?.user, together, friends, asProg, kfProg, acProg, stays };
+  const ctx = { flights, trips, profile, today, user: ad?.user, together, friends, asProg, kfProg, acProg, stays, photos: ad?.mode === 'firebase' && ad?.user ? ad.photos : null };
   const [alliance, setAlliance] = useState('ALL');
   const [, setHintTick] = useState(0);
   const [setupPick, setSetupPick] = useState(null); // 처음 설정: { name, programs }
@@ -440,6 +440,7 @@ export default function App({ lang }) {
       if (f?.tripId && !rest.some((x) => x.tripId === f.tripId)) delete trips2[f.tripId];
       return { ...s, flights: rest, trips: trips2 };
     });
+    if (ad?.mode === 'firebase' && ad?.photos) ad.photos.removeFlight(id).catch(() => {});
     setSel(null);
     setStack(null);
     say(t('common.deleted'));

@@ -16,6 +16,7 @@ import { flightSP, spFor, METHOD, METHODS, methodFor, asCategory, CAT, isOwn, as
 import { AsStrip, ProgSwitch } from './Wallet.jsx';
 import { AcStrip, StayRow } from './Accor.jsx';
 import { KfStrip, KfEarnCard } from './KrisFlyer.jsx';
+import MealPhotos from './MealPhotos.jsx';
 import { PaStrip, PaEarnCard } from './Parata.jsx';
 import { paMilesFor } from './parata.js';
 import { emFor } from './krisflyer.js';
@@ -610,6 +611,7 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, 
       </div>
 
       {onPnr && <PnrCard key={f.id} f={f} onSave={onPnr} />}
+      <MealPhotos key={`m${f.id}`} f={f} store={ctx.photos} />
 
       {ctx.together?.get(f.id) && (
         <div className="pad" style={{ marginTop: 14 }}>

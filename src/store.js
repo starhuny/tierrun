@@ -165,6 +165,31 @@ async function firebaseAdapter(cfg) {
     },
   };
   // 홈 화면 위젯용 숫자: widgets/{키} (키를 아는 사람은 로그인 없이 한 건 읽기 가능)
+  // 기내식 사진: photos/{id} = { uid, f(항공편 id), img(JPEG data URL), w, h, t } — 본인만 읽기·쓰기
+  adapter.photos = {
+    async list(flightId) {
+      if (!adapter.user || !flightId) return [];
+      const q = fs.query(fs.collection(store, 'photos'), fs.where('uid', '==', adapter.user.id), fs.where('f', '==', String(flightId)));
+      const snap = await fs.getDocs(q);
+      return snap.docs
+        .map((d) => { const x = d.data(); return { id: d.id, img: x.img, w: x.w, h: x.h, t: x.t?.toMillis?.() || 0 }; })
+        .sort((a, b) => a.t - b.t);
+    },
+    async add(flightId, p) {
+      if (!adapter.user) throw new Error(t('store.needLogin'));
+      const id = `${adapter.user.id.slice(0, 8)}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+      await fs.setDoc(fs.doc(store, 'photos', id), { uid: adapter.user.id, f: String(flightId), img: p.img, w: p.w, h: p.h, t: fs.serverTimestamp() });
+      return { id, ...p, t: Date.now() };
+    },
+    async remove(id) {
+      if (!adapter.user) return;
+      await fs.deleteDoc(fs.doc(store, 'photos', id));
+    },
+    async removeFlight(flightId) {
+      const list = await adapter.photos.list(flightId);
+      await Promise.all(list.map((p) => fs.deleteDoc(fs.doc(store, 'photos', p.id))));
+    },
+  };
   adapter.widget = {
     async put(key, d) {
       if (!adapter.user || !key) return;
