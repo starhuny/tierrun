@@ -52,7 +52,7 @@ export function buildPublic({ profile, user, flights, goals, today, stays = [] }
     goal: h
       ? {
           target: h.target,
-          title: t('tier.to', { tier: TIER[h.target]?.name || '' }), // 예전 버전용 (새 버전은 target으로 직접 만듦)
+          title: t(h.kind === 'retain' ? 'tier.toKeep' : 'tier.to', { tier: TIER[h.target]?.name || '' }), // 예전 버전용 (새 버전은 target으로 직접 만듦)
           conf: Math.round(best.conf * 1000) / 1000,
           all: Math.round(best.all * 1000) / 1000,
           remMi: mileOpt ? Math.round(mileOpt.remMi) : null,

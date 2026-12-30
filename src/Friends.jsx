@@ -15,7 +15,8 @@ import Globe from './Globe.jsx';
 
 const city = (c) => cityName(findAirport(c)) || c || '?';
 // 친구 목표 제목은 내 언어로 (친구가 올린 글자 대신 목표 등급으로)
-const goalTitle = (g) => (g?.target && TIER[g.target] ? t('tier.to', { tier: TIER[g.target].name }) : g?.title || '');
+// 목표 등급이 지금 등급과 같으면 '유지' 목표
+const goalTitle = (g, tier) => (g?.target && TIER[g.target] ? t(g.target === tier ? 'tier.toKeep' : 'tier.to', { tier: TIER[g.target].name }) : g?.title || '');
 
 export function FriendFace({ fr, size = 40 }) {
   const n = (fr?.name || '').trim();
@@ -147,7 +148,7 @@ export function FriendRow({ fr, ctx, onClick, right }) {
             ) : <span className="fr-sub">{t('fr.asTop')}</span>;
           })() : !orderOf(fr).includes('KE') ? null : g ? (
             <>
-              <span className="fr-sub num">{goalTitle(g)} <b>{pct(g.conf)}</b>{g.remMi ? t('fr.miLeft', { n: fmtNum(g.remMi) }) : ''}</span>
+              <span className="fr-sub num">{goalTitle(g, fr.tier)} <b>{pct(g.conf)}</b>{g.remMi ? t('fr.miLeft', { n: fmtNum(g.remMi) }) : ''}</span>
               <Bar conf={g.conf} plan={Math.max(0, g.all - g.conf)} thin done={g.done} />
             </>
           ) : (
@@ -365,7 +366,7 @@ export function FriendView({ fr, ctx, mobile, onRemove, onBack, onMap }) {
                   )}
                   {g ? (
                     <>
-                      <div className="card-h"><span>{goalTitle(g)}</span><b className="num" style={{ color: 'var(--ink)', fontSize: 18 }}>{pct(g.conf)}</b></div>
+                      <div className="card-h"><span>{goalTitle(g, fr.tier)}</span><b className="num" style={{ color: 'var(--ink)', fontSize: 18 }}>{pct(g.conf)}</b></div>
                       <Bar conf={g.conf} plan={Math.max(0, g.all - g.conf)} done={g.done} />
                       <div className="help num" style={{ marginTop: 8 }}>
                         {g.done ? t('strip.done') : t('strip.remMi', { n: fmtNum(g.remMi) })}{!g.done && g.all > g.conf ? t('fr.withPlanFlights', { p: pct(g.all) }) : ''}

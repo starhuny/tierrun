@@ -308,6 +308,7 @@ export default {
   'tier.zeroBase': ({ since }) => `실적 숫자를 0으로 두었어요. 앱에 추가한 항공편만 계산되니, ${since} 탄 항공편을 <b>처음부터 빠짐없이</b> 추가해야 진행률이 정확해요.`,
   'tier.enterBase': "실적 입력",
   'tier.to': "{tier}까지",
+  'tier.toKeep': "{tier} 유지까지",
   'tier.withPlanPct': "예정 포함 {p}%",
   'tier.target': "목표",
   'tier.topTitle': "최고 등급이에요",
@@ -614,6 +615,7 @@ export default {
   // 지갑
   'w.reached': "{tier} 달성",
   'w.toTier': "{tier}까지 {x}",
+  'w.toKeep': "{tier} 유지까지 {x}",
   'w.ow': "원월드 {x}",
   'w.owOnly': "원월드",
   'w.toGoalSp': "{g}까지 {n} SP",

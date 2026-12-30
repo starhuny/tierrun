@@ -296,7 +296,7 @@ export function TierStrip({ goals, profile, onClick }) {
   return (
     <button className="strip" onClick={onClick} aria-label={t('strip.view')}>
       <div>
-        <div className="t">{tier.name} → {TIER[g.target].name}</div>
+        <div className="t">{tier.name}{g.kind === 'retain' ? t('as.keep') : ` → ${TIER[g.target].name}`}</div>
         <div className="v num">
           {g.done ? t('strip.done') : mi ? t('strip.remMi', { n: fmtNum(o.remMi) }) : t('strip.remPt', { n: fmtNum(o.remPt) })}
           {!g.done && o.all > o.conf + 1e-9 && <small className="strip-plan">{t('strip.withPlan', { p: pct1(o.all) })}</small>}
@@ -824,7 +824,7 @@ export function TierView({ ctx, goals, stats, head, onSettings, friendsBox }) {
       })()}
       {h ? (
         <div className="goal">
-          <h3>{t('tier.to', { tier: TIER[h.target].name })}</h3>
+          <h3>{t(h.kind === 'retain' ? 'tier.toKeep' : 'tier.to', { tier: TIER[h.target].name })}</h3>
           <div className="scope">{h.scope}{deadline ? ` · ${fmtDot(profile.periodStart)} ~ ${fmtDot(deadline)}` : ''}</div>
           <div className="ringwrap">
             <Ring conf={best.conf} all={best.all}>
@@ -906,7 +906,7 @@ export function CostView({ ctx, goals, stats: keStats, asStats, avatar, onOpen, 
     return nt ? { name: t('cost.asNext', { y: asYr, name: nt.sp <= asS.held.sp ? t('cost.retain', { name: nt.name }) : nt.name }), rem: nt.sp - asS.all } : null;
   })() : (() => {
     const o = h ? h.options.find((x) => x.parts.every((p) => p.unit === 'mi')) : null;
-    return o && !h.done ? { name: TIER[h.target].name, rem: o.remMiPlan } : null;
+    return o && !h.done ? { name: h.kind === 'retain' ? t('cost.retain', { name: TIER[h.target].name }) : TIER[h.target].name, rem: o.remMiPlan } : null;
   })();
   const priced = stats.groups.filter((g) => g.perMile != null);
   const unpriced = stats.groups.filter((g) => g.perMile == null && g.miles > 0);

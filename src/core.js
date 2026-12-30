@@ -319,7 +319,9 @@ export function computeGoals(profile, flights, today) {
       options: [{ label: t('g.lifeKeSt', { n: fmtNum(R.million.miles) }), note: L.oz ? t('g.ozIncl', { n: fmtNum(L.oz) }) : undefined, parts: [part(t('g.partLife'), L.ke + L.st + L.oz, Lp.ke + Lp.st, R.million.miles)] }],
     }));
   }
-  const headlineId = { SKYPASS: 'mcQualify', MC: 'select', MCS: 'premium', MCP: 'million', MM: null }[tier];
+  // 셀렉트: 유지 기준을 탑승 완료 실적으로 채우기 전까지는 '셀렉트 유지'가 첫 목표, 확정되면 프리미엄
+  const kept = goals.find((g) => g.id === 'selectRetain')?.done;
+  const headlineId = { SKYPASS: 'mcQualify', MC: 'select', MCS: kept ? 'premium' : 'selectRetain', MCP: 'million', MM: null }[tier];
   const headline = goals.find((g) => g.id === headlineId) || null;
   return { goals, headline, life, period, rules: R };
 }

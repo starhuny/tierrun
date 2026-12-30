@@ -306,6 +306,7 @@ export default {
   'tier.zeroBase': ({ since }) => `実績の数値を0にしています。アプリに追加したフライトのみ計算されるため、${since}に乗ったフライトを<b>最初から漏れなく</b>追加すると進捗が正確になります。`,
   'tier.enterBase': "実績を入力",
   'tier.to': "{tier}まで",
+  'tier.toKeep': "{tier}維持まで",
   'tier.withPlanPct': "予定込み {p}%",
   'tier.target': "目標",
   'tier.topTitle': "最上位ステータスです",
@@ -612,6 +613,7 @@ export default {
   // 지갑
   'w.reached': "{tier}達成",
   'w.toTier': "{tier}まで {x}",
+  'w.toKeep': "{tier}維持まで {x}",
   'w.ow': "ワンワールド {x}",
   'w.owOnly': "ワンワールド",
   'w.toGoalSp': "{g}まで {n} SP",

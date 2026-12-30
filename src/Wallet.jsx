@@ -22,7 +22,7 @@ function keFace(profile, goals) {
   const tier = TIER[profile?.tier || 'SKYPASS'];
   const g = goals?.headline;
   const o = g ? g.options[g.best] : null;
-  const rem = !g ? t('strip.top') : g.done ? t('w.reached', { tier: TIER[g.target].name }) : t('w.toTier', { tier: TIER[g.target].name, x: o.parts.some((p) => p.unit === 'mi') ? t('rem.mi', { n: fmtNum(o.remMi) }) : `${fmtNum(o.remPt)}P` });
+  const rem = !g ? t('strip.top') : g.done ? t('w.reached', { tier: TIER[g.target].name }) : t(g.kind === 'retain' ? 'w.toKeep' : 'w.toTier', { tier: TIER[g.target].name, x: o.parts.some((p) => p.unit === 'mi') ? t('rem.mi', { n: fmtNum(o.remMi) }) : `${fmtNum(o.remPt)}P` });
   return {
     bg: tier.bg, ink: tier.ink, en: 'KOREAN AIR SKYPASS', title: tier.name, airline: 'KE',
     sub: profile?.periodEnd && (tier.id === 'MC' || tier.id === 'MCS') ? t('tier.until', { d: fmtDot(profile.periodEnd) }) : tier.id === 'MCP' || tier.id === 'MM' ? t('tier.lifetime') : '',

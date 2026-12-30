@@ -306,6 +306,7 @@ export default {
   'tier.zeroBase': ({ since }) => `Your totals are set to 0. Only flights added in the app are counted, so add <b>every flight</b> ${since} for accurate progress.`,
   'tier.enterBase': "Enter totals",
   'tier.to': "To {tier}",
+  'tier.toKeep': "To keep {tier}",
   'tier.withPlanPct': "{p}% incl. booked",
   'tier.target': "Target",
   'tier.topTitle': "You're at the top tier",
@@ -332,7 +333,7 @@ export default {
   'tier.editBase': "Edit totals",
   // 단가 화면
   'cost.asNext': "{y} {name}",
-  'cost.retain': "Keep {name}",
+  'cost.retain': "keep {name}",
   'cost.flown': "Flown",
   'cost.miUnit': " mi",
   'cost.titlePt': "Cost per point",
@@ -612,6 +613,7 @@ export default {
   // 지갑
   'w.reached': "{tier} achieved",
   'w.toTier': "{x} to {tier}",
+  'w.toKeep': "{x} to keep {tier}",
   'w.ow': "oneworld {x}",
   'w.owOnly': "oneworld",
   'w.toGoalSp': "{n} SP to {g}",
