@@ -32,7 +32,7 @@ const SCHEMA = `{
     "from": "ICN", "to": "SEA",         // IATA 공항 코드
     "dep": "HH:MM" | null, "arr": "HH:MM" | null, "arrOffset": 0,
     "bookingClass": "Q" | null,
-    "cabin": "Y" | "W" | "C" | "F" | null,   // 일반석/프리미엄/비즈니스/일등석
+    "cabin": "Y" | "W" | "C" | "F" | null,   // 이코노미/프리미엄 이코노미/비즈니스/일등석. 글에 좌석 이름이 적혀 있을 때만
     "aircraft": "B787-10" | null,       // 기종 (예약 확인서·일정에 있을 때만)
     "earnRate": number | null,          // 스카이패스 적립률(%)
     "distanceMiles": number | null,     // 스카이패스 구간 마일(편도, 100% 기준) 추정
@@ -55,6 +55,7 @@ function buildPrompt({ text, segments, today }) {
 - 스카이팀 제휴 항공사 탑승을 스카이패스로 적립할 때의 적립률은 항공사·예약 등급별로 다름. 아는 범위에서 추정하고 confidence를 낮게 표시.
 - credit: KE=대한항공 편명, ST=스카이팀 항공사, OT=스카이패스 적립 가능한 기타 제휴 항공사, NONE=적립 불가(저비용항공 등).
 - 항공사 참고: ${airlineList}
+- 좌석 등급(cabin)과 적립률(earnRate)은 서로 관계없는 값. 적립률을 보고 좌석을 짐작하거나 좌석을 보고 적립률을 짐작하지 말 것. 좌석 이름이 글에 없으면 cabin은 null.
 - 모르는 값은 null. 지어내지 말 것. 편명만 있고 노선을 모르면 from/to를 null로 두고 note에 적기.
 - dep/arr(출발·도착 시각)는 입력 텍스트에 시각이 직접 적혀 있을 때만 채우기. 적혀 있지 않으면 반드시 null (스케줄을 짐작해서 넣지 말 것).
 - 왕복/다구간 항공권 총액이 보이면 totalPrice(원)에 넣기.

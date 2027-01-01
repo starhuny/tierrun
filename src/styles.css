@@ -862,3 +862,20 @@ select.input { -webkit-appearance: none; appearance: none; padding-right: 34px; 
 .meal-view { position: fixed; inset: 0; z-index: 200; background: rgba(4, 8, 20, .92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px); }
 .meal-view img { max-width: 100%; max-height: calc(100% - 70px); object-fit: contain; border-radius: 12px; }
 .meal-bar { display: flex; gap: 8px; }
+
+/* 좌석 등급 */
+.cabpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.cabpick button { min-height: 42px; padding: 0 8px; border-radius: 12px; background: var(--bg-2); color: var(--ink-2); font-size: 13.5px; font-weight: 700; border: 1.5px solid transparent; }
+.cabpick button.on { background: var(--navy-btn); color: var(--navy-btn-ink); }
+.cabfix.need { border-color: var(--warn); }
+.cabfix-h { display: flex; width: 100%; align-items: center; justify-content: space-between; text-align: left; padding: 0; background: none; color: inherit; }
+.cabfix-h small { display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.cabfix-h b { font-size: 16px; }
+.cabfix-h .link { font-size: 13px; }
+/* 예약 클래스 추천 */
+.suggest { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--sky-soft); color: var(--sky-ink); font-size: 13px; }
+.suggest b { display: block; }
+.suggest small { font-size: 12px; opacity: .85; }
+.suggest .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.suggest .chip-btn { min-height: 34px; background: var(--panel); }
+.suggest .chip-btn.on { background: var(--navy-btn); color: var(--navy-btn-ink); border-color: transparent; }

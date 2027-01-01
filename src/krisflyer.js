@@ -52,6 +52,14 @@ export function kfClassRate(airline, cls) {
   if (PARTNER_BIZ[a]?.includes(c)) return 125;
   return null;
 }
+// 예약 클래스 → 좌석 등급 (모르면 null)
+export function kfClassCabin(airline, cls) {
+  const a = String(airline || '').toUpperCase();
+  const c = String(cls || '').toUpperCase();
+  if (!c) return null;
+  if (a === 'SQ') return SQ_CLASS[c] == null ? null : 'FA'.includes(c) ? 'F' : 'ZCJUD'.includes(c) ? 'C' : 'STRLP'.includes(c) ? 'W' : 'Y';
+  return PARTNER_BIZ[a]?.includes(c) ? 'C' : null;
+}
 // 새 항공편의 기본 적립률 (표 → 좌석 등급 추정)
 export function kfDefaultRate(f) {
   const r = kfClassRate(f.airline, f.cls);
@@ -66,12 +74,15 @@ export function emFor(f) {
   const dist = Math.max(0, Math.round(+f.baseMiles || 0));
   if (f.award) return { em: 0, est: false, why: t('kf.why.award') };
   const tbl = kfClassRate(f.airline, f.cls);
-  const rate = tbl ?? (f.rate == null || f.rate === '' ? kfDefaultRate(f) : +f.rate);
+  // rateFixed: 저장된 적립률을 그대로 씀 (예약 클래스 표는 추천만). 예전 기록은 표 값 우선
+  const fixed = f.rateFixed && f.rate != null && f.rate !== '';
+  const rate = fixed ? +f.rate : tbl ?? (f.rate == null || f.rate === '' ? kfDefaultRate(f) : +f.rate);
+  const est = tbl == null || tbl !== rate;
   const kf = Math.floor((dist * rate) / 100);
   if (isScoot(f.airline)) {
-    return { em: Math.floor(kf * 2.5), est: tbl == null, why: t('kf.why.scoot', { n: nf(dist), r: rate }) };
+    return { em: Math.floor(kf * 2.5), est, why: t('kf.why.scoot', { n: nf(dist), r: rate }) };
   }
-  return { em: kf, est: !dist || tbl == null, why: t('kf.why.rate', { n: nf(dist), r: rate, c: f.cls ? ` (${String(f.cls).toUpperCase()})` : '' }) };
+  return { em: kf, est: !dist || est, why: t('kf.why.rate', { n: nf(dist), r: rate, c: f.cls ? ` (${String(f.cls).toUpperCase()})` : '' }) };
 }
 export const isKF = (f) => f.program === KF_PROGRAM;
 

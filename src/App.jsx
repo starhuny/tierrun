@@ -34,6 +34,7 @@ import { flightSP } from './alaska.js';
 })();
 import Settings, { emptyProfile } from './Settings.jsx';
 import AppSettings from './AppSettings.jsx';
+import { pinRate } from './cabin.js';
 import { newWidgetKey, widgetLink, buildWidget } from './widget.js';
 import { KfTierAdd, KrisFlyerView } from './KrisFlyer.jsx';
 import { PaTierAdd, ParataView } from './Parata.jsx';
@@ -403,6 +404,11 @@ export default function App({ lang }) {
     if (!me) return s;
     return { ...s, flights: s.flights.map((x) => (x.id === id || (pnr && x.tripId && x.tripId === me.tripId && !x.pnr) ? { ...x, pnr } : x)) };
   });
+  // 좌석 등급만 고침: 적립률은 지금 값으로 굳혀 두어 실적이 바뀌지 않음
+  const saveCabin = (id, cabin) => {
+    setState((s) => ({ ...s, flights: s.flights.map((x) => (x.id === id ? { ...pinRate(x), cabin, cabinSrc: 'user' } : x)) }));
+    say(t('cab.saved', { x: t(`cabin.${cabin}`) }));
+  };
   const editTrip = (f) => setStack({ name: 'form', tripId: f.tripId, flightId: f.id });
 
   // 여정 정리: 항공편이 하나도 없는 여정은 지우고, 한 편만 남은 여정은 편도로
@@ -923,7 +929,7 @@ export default function App({ lang }) {
   } else if (view?.name === 'detail') {
     const f = flights.find((x) => x.id === view.id);
     content = f ? (
-      <DetailView key={f.id} f={f} ctx={ctx} mobile={mobile} onClose={view.back ? () => setStack({ name: view.back, id: view.backId }) : close} onEdit={() => editTrip(f)} onDelete={deleteFlight} onOpen={open} onPnr={savePnr} />
+      <DetailView key={f.id} f={f} ctx={ctx} mobile={mobile} onClose={view.back ? () => setStack({ name: view.back, id: view.backId }) : close} onEdit={() => editTrip(f)} onDelete={deleteFlight} onOpen={open} onPnr={savePnr} onCabin={saveCabin} />
     ) : (
       <div className="empty"><p>{t('fl.notFound')}</p><button className="btn" onClick={close}>{t('common.back')}</button></div>
     );

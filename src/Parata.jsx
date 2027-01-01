@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { t } from './i18n.js';
 import { findAirport, cityName } from './airports.js';
 import { fmtNum, fmtDot, fmtDate } from './core.js';
-import { paSummary, paMilesFor, paExpiry, paRouteKnown, paClassRate, PA_START } from './parata.js';
+import { paSummary, paMilesFor, paExpiry, paRouteKnown, PA_START } from './parata.js';
 import { Icon, AirlineMark, CardFace, RateSlider } from './ui.jsx';
 
 const city = (c) => cityName(findAirport(c)) || c || '?';
@@ -140,13 +140,11 @@ export function PaEarnCard({ f, ctx }) {
 
 /* ───────── 항공편 입력 칸 ───────── */
 export function PaFields({ s, onChange }) {
-  const r = paMilesFor(s);
-  const rate = s.paManual && s.rate != null && s.rate !== '' ? +s.rate : paClassRate(s);
+  const r = paMilesFor({ ...s, rateFixed: true });
   return (
     <>
-      <div className="help" style={{ marginTop: -4 }}>{s.paManual ? t('pa.hintManual') : s.cls ? (paRouteKnown(s) ? t('pa.hintTable') : t('pa.hintNoRoute')) : t('pa.hintCls')}</div>
-      <RateSlider value={rate} onChange={(v) => onChange({ rate: v, paManual: true })} />
-      {s.paManual && <button type="button" className="link" style={{ alignSelf: 'flex-start', marginTop: -2 }} onClick={() => onChange({ paManual: false, rate: paClassRate(s) })}>{t('pa.resetRate')}</button>}
+      {(!s.cls || !paRouteKnown(s)) && <div className="help" style={{ marginTop: -4 }}>{!s.cls ? t('pa.hintCls') : t('pa.hintNoRoute')}</div>}
+      <RateSlider value={s.rate} onChange={(v) => onChange({ rate: v, rateSrc: 'user' })} />
       <div className="miles-out num">
         <div>
           <div className="lab">{r.why}</div>

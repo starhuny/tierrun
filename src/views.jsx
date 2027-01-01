@@ -5,7 +5,7 @@ import { AIRLINE, CREDIT, TIER, TIERS, CABIN } from './skypass.js';
 import {
   fmtDate, fmtDot, fmtNum, fmtWon, fmtWonShort, daysBetween, earnedMiles, flightPoints, flightCost, layover, fmtDuration,
   sortFlights, contributionOf, SOURCE_LABEL, isDomesticKR, tripFlights, cabinOf, baselineDate, BASE_KEYS, sourceLabel } from './core.js';
-import { Icon, AirlineMark, Bar, Ring, Avatar } from './ui.jsx';
+import { Icon, AirlineMark, Bar, Ring, Avatar, CabinPicker } from './ui.jsx';
 import Globe from './Globe.jsx';
 import { FriendsSection, FriendFace } from './Friends.jsx';
 import { AircraftStrip } from './Aircraft.jsx';
@@ -17,6 +17,7 @@ import { AsStrip, ProgSwitch } from './Wallet.jsx';
 import { AcStrip, StayRow } from './Accor.jsx';
 import { KfStrip, KfEarnCard } from './KrisFlyer.jsx';
 import MealPhotos from './MealPhotos.jsx';
+import { cabinNeedsCheck } from './cabin.js';
 import { PaStrip, PaEarnCard } from './Parata.jsx';
 import { paMilesFor } from './parata.js';
 import { emFor } from './krisflyer.js';
@@ -34,7 +35,36 @@ function DDay({ f, today }) {
 
 export function CabinBadge({ f }) {
   const c = cabinOf(f);
-  return <span className={`badge cabin-${c}`}>{CABIN[c]?.name || t('cabin.Y')}</span>;
+  return (
+    <>
+      <span className={`badge cabin-${c}`}>{CABIN[c]?.name || t('cabin.Y')}</span>
+      {cabinNeedsCheck(f) && <span className="badge warn">{t('cab.check')}</span>}
+    </>
+  );
+}
+
+// 항공편 상세의 좌석 등급: 누르면 바로 고침. 적립률·실적은 그대로 (App.saveCabin)
+function CabinFix({ f, onSave }) {
+  const need = cabinNeedsCheck(f);
+  const [open, setOpen] = useState(false);
+  const pick = (c) => { setOpen(false); onSave(f.id, c); };
+  const c = cabinOf(f);
+  return (
+    <div className="pad" style={{ marginTop: 12 }}>
+      <div className={`card cabfix ${need ? 'need' : ''}`}>
+        <button type="button" className="cabfix-h" onClick={() => setOpen((v) => !v)} aria-expanded={need || open} disabled={need}>
+          <span><small>{t('ff.cabin')}</small><b>{CABIN[c]?.name}</b></span>
+          {need ? <span className="badge warn">{t('cab.check')}</span> : <span className="link">{open ? t('common.close') : t('cab.change')}</span>}
+        </button>
+        {(need || open) && (
+          <>
+            <p className="help" style={{ margin: '8px 0 10px' }}>{need ? t('cab.why') : t('cab.keepRate')}</p>
+            <CabinPicker value={need ? '' : c} onChange={pick} />
+          </>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export function FlightRow({ f, ctx, selected, onClick, pick }) {
@@ -558,7 +588,7 @@ function PnrCard({ f, onSave }) {
   );
 }
 
-export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, onPnr }) {
+export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, onPnr, onCabin }) {
   const { flights, trips, profile, today } = ctx;
   const a = findAirport(f.from), b = findAirport(f.to);
   const e = earnedMiles(f);
@@ -574,7 +604,6 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, 
   const contrib = contributionOf(f, profile);
   const d = daysBetween(today, f.date);
   const km = f.baseMiles ? Math.round(f.baseMiles * 1.609344) : null;
-  const cabin = CABIN[cabinOf(f)]?.name || t('cabin.Y');
   const [confirm, setConfirm] = useState(false);
   return (
     <div className="fade-in">
@@ -610,6 +639,7 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, 
         <div className="sub">{t('fd.arr')}</div>
       </div>
 
+      {onCabin && <CabinFix key={`c${f.id}`} f={f} onSave={onCabin} />}
       {onPnr && <PnrCard key={f.id} f={f} onSave={onPnr} />}
       <MealPhotos key={`m${f.id}`} f={f} store={ctx.photos} />
 
@@ -637,7 +667,7 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, 
             <div className="calc num">
               <span className="muted">{t('fd.segMiles')} <span className={`src ${f.baseSource || ''}`}>{sourceLabel(f.baseSource)}</span></span>
               <b>{fmtNum(f.baseMiles)}</b>
-              <span className="muted">{t('fd.rate', { c: cabin })}{f.cls ? t('fd.class', { c: f.cls.toUpperCase() }) : ''}</span>
+              <span className="muted">{t('fd.rate')}{f.cls ? t('fd.class', { c: f.cls.toUpperCase() }) : ''}</span>
               <b>× {f.rate ?? 100}%</b>
               {f.milesOverride != null && <><span className="muted">{t('fd.override')}</span><b>{t('fd.applied')}</b></>}
               <div className="eq">

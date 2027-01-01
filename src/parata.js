@@ -41,6 +41,9 @@ export const isParata = (airline) => String(airline || '').toUpperCase() === 'WE
 export const isPA = (f) => f.program === PA_PROGRAM;
 export const paRouteKnown = (f) => !!routeRow(f.from, f.to);
 
+export const paClassKnown = (cls) => COL[String(cls || '').toUpperCase()] != null;
+export const paClassCabin = (cls) => (COL[String(cls || '').toUpperCase()] >= 6 ? 'C' : 'Y');
+
 // 한 편의 적립 마일. 반환 { mi, est, why, excluded }
 // 예약 클래스로 정해지는 적립률(%) — 슬라이더 기본값
 export function paClassRate(f) {
@@ -52,6 +55,17 @@ export function paClassRate(f) {
 }
 export function paMilesFor(f) {
   if (f.award) return { mi: 0, est: false, why: t('pa.why.award'), excluded: true };
+  // rateFixed: 저장된 적립률로 계산. 적립표에 있는 비율이면 표의 마일을 그대로 씀
+  if (f.rateFixed && f.rate != null && f.rate !== '') {
+    const row = routeRow(f.from, f.to);
+    const r = +f.rate;
+    const base = row ? row[5] : Math.round(+f.baseMiles || 0);
+    const hit = row ? row.find((x) => Math.round((x / row[5]) * 100) === r) : null;
+    const cls = String(f.cls || '').toUpperCase();
+    const known = COL[cls] != null;
+    const why = known && row && paClassRate(f) === r ? (r ? t('pa.why.table', { c: cls }) : t('pa.why.excluded', { c: cls })) : t('pa.why.rate', { n: nf(base), r });
+    return { mi: hit ?? Math.floor((base * r) / 100), est: !row || (!known && !f.rateSrc), why, excluded: !r };
+  }
   // 적립률을 직접 고른 경우: 정상 운임(100%) 마일 × 적립률
   if (f.paManual && f.rate != null && f.rate !== '') {
     const row = routeRow(f.from, f.to);

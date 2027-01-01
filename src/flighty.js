@@ -92,7 +92,7 @@ export function readFlighty(text, existing = [], { withOW = false, withSA = fals
     const flight = {
       id, tripId: id, airline: code, flightNo, date,
       dep: d?.time || '', arr: a?.time || '', arrOffset: d && a ? Math.max(-1, Math.min(2, dayDiff(d.date, a.date))) : 0,
-      from, to, cls: '', cabin: CABIN_MAP[(r[C.cabin] || '').trim()] || 'Y', rate: 100,
+      from, to, cls: '', cabin: CABIN_MAP[(r[C.cabin] || '').trim()] || 'Y', rate: 100, ...(CABIN_MAP[(r[C.cabin] || '').trim()] ? { cabinSrc: 'import' } : {}),
       baseMiles: b.miles ?? null, baseSource: b.source ?? null, milesOverride: null,
       credit: ow || sa ? 'NONE' : defaultCredit(code), price: null, note: '', importedFrom: 'flighty',
       ...(ow ? { program: 'AS', usd: null, award: false, awardPts: null, asCat: '' } : {}),

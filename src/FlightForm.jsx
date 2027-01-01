@@ -1,27 +1,29 @@
 import { t } from './i18n.js';
 import { useEffect, useMemo, useState } from 'react';
-import { AIRLINES, AIRLINE, CREDIT, CABINS, CABIN, cabinFromClass, AIRLINE_GROUPS } from './skypass.js';
-import { kfClassRate, kfDefaultRate, emFor } from './krisflyer.js';
+import { AIRLINES, AIRLINE, CREDIT, CABIN, AIRLINE_GROUPS } from './skypass.js';
+import { kfDefaultRate, emFor } from './krisflyer.js';
+import { suggestFor, cabinNeedsCheck, pinRate, cabinInText } from './cabin.js';
 import { SqFields, kfEligible } from './KrisFlyer.jsx';
 import { PaFields } from './Parata.jsx';
-import { paMilesFor } from './parata.js';
+import { paMilesFor, paClassRate } from './parata.js';
 import { defaultProgram, hasProgram, progEntry, walletOf, PROGRAMS } from './wallet.js';
 import { spFor, methodFor, METHODS, METHOD, CATS, CAT, asCategory, isOwn, isOneworld, METHOD_FROM_YEAR, LEGACY } from './alaska.js';
 import { findAirport, cityName } from './airports.js';
-import { baseMilesFor, defaultCredit, keClassRate, earnedMiles, flightPoints, fmtNum, fmtWon, uid, SOURCE_LABEL, gcMiles, sourceLabel } from './core.js';
+import { baseMilesFor, defaultCredit, cabinOf, earnedMiles, flightPoints, fmtNum, fmtWon, uid, SOURCE_LABEL, gcMiles, sourceLabel } from './core.js';
 import { aiFill } from './ai.js';
 import { lookupFlight, LOOKUP_SOURCE, fetchTimes, fetchSharedTimes, nearTime, timesInText } from './lookup.js';
 import { AIRCRAFT_GROUPS, normAircraft, isKnownAircraft, acGroupLabel } from './aircraft.js';
-import { Icon, RateSlider, AirportInput, WonInput, NumInput, Seg, AirlineMark, DateInput } from './ui.jsx';
+import { Icon, RateSlider, AirportInput, WonInput, NumInput, Seg, AirlineMark, DateInput, CabinPicker } from './ui.jsx';
 
 const blank = (o = {}) => ({
   key: uid(), id: null, airline: 'KE', flightNo: '', date: '', dep: '', arr: '', arrOffset: 0, from: '', to: '', cls: '',
-  cabin: 'Y', rate: 100, baseMiles: null, baseSource: null, baseTouched: false, milesOverride: null, credit: 'KE', creditTouched: false,
+  cabin: 'Y', cabinSrc: '', rate: 100, rateSrc: '', baseMiles: null, baseSource: null, baseTouched: false, milesOverride: null, credit: 'KE', creditTouched: false,
   price: null, note: '', aircraft: '', reg: '', showBase: false, showOverride: false,
   program: 'KE', programTouched: false, usd: null, award: false, awardPts: null, asCat: '', ...o,
 });
 
-// 자동 계산: 구간 마일, 실적 구분, 적립률
+// 자동 계산: 구간 마일, 실적 구분, 새 항공편의 기본 적립률
+// 좌석 등급과 적립률은 서로 건드리지 않고, 예약 클래스는 추천만 함 (ClassSuggest)
 function auto(s, changed, profile) {
   const n = { ...s };
   const code = (n.airline || '').toUpperCase();
@@ -30,8 +32,9 @@ function auto(s, changed, profile) {
   if (changed.includes('airline') && !n.programTouched) n.program = defaultProgram(code, profile);
   if (changed.includes('program') && n.program !== 'AS' && n.program !== 'SQ' && !n.creditTouched) n.credit = defaultCredit(code);
   if (n.program === 'AS' || n.program === 'SQ' || n.program === 'WE') n.credit = 'NONE';
-  // 크리스플라이어: 예약 클래스 표에 있으면 그 적립률, 없으면 좌석 등급으로 추정 (직접 고친 값은 그대로)
-  if (n.program === 'SQ' && ['cls', 'airline', 'program', 'cabin'].some((k) => changed.includes(k)) && (kfClassRate(code, n.cls) != null || !n.kfRateTouched)) n.rate = kfDefaultRate({ ...n, airline: code });
+  // 적립률을 아직 정하지 않은 새 항공편: 프로그램이 바뀌면 그 프로그램의 기본값으로
+  if (!n.rateSrc && (changed.includes('airline') || changed.includes('program'))) n.rate = n.program === 'SQ' ? kfDefaultRate({ airline: code, cabin: n.cabin }) : 100;
+  if (!n.rateSrc && n.program === 'WE' && ['airline', 'program', 'from', 'to'].some((k) => changed.includes(k))) n.rate = paClassRate({ from: n.from, to: n.to, cabin: n.cabin });
   if ((changed.includes('airline') || changed.includes('from') || changed.includes('to')) && !n.baseTouched) {
     const b = baseMilesFor(code, n.from, n.to);
     if (b.miles != null) {
@@ -42,21 +45,14 @@ function auto(s, changed, profile) {
       n.baseSource = null;
     }
   }
-  if ((changed.includes('cls') || changed.includes('from') || changed.includes('to') || changed.includes('airline')) && code === 'KE' && n.cls) {
-    const r = keClassRate(n.cls, n.from, n.to);
-    if (r != null) n.rate = r;
-    if (changed.includes('cls')) n.cabin = cabinFromClass(n.cls) || n.cabin;
-  }
-  // 제휴사 예약 클래스 표(알래스카 정리표)에 있으면 좌석 등급도 맞춤
-  if (changed.includes('cls') && code !== 'KE' && n.cls) {
-    const c = asCategory({ airline: code, cls: n.cls });
-    if (c.how === 'table' && c.cat !== 'X') n.cabin = { DY: 'Y', Y: 'Y', W: 'W', C: 'C', F: 'F' }[c.cat];
-  }
   return n;
 }
 
-function fromFlight(f) {
-  return blank({ ...f, program: f.program || 'KE', programTouched: true, cabin: f.cabin || (f.airline === 'KE' && f.cls ? cabinFromClass(f.cls) : 'Y'), key: f.id, showBase: f.baseSource === 'manual', showOverride: f.milesOverride != null, baseTouched: f.baseSource === 'manual' || f.baseSource === 'ai', creditTouched: f.credit !== defaultCredit(f.airline) });
+// 저장된 항공편: 좌석·적립률은 이미 정해진 값('saved')으로 보고 자동으로 바꾸지 않음
+function fromFlight(f0) {
+  const f = pinRate(f0);
+  const rate = f.rate == null || f.rate === '' ? 100 : +f.rate;
+  return blank({ ...f, program: f.program || 'KE', programTouched: true, cabin: cabinOf(f), cabinSrc: f.cabinSrc || 'saved', rate, rateSrc: f.rateSrc || 'saved', key: f.id, showBase: f.baseSource === 'manual', showOverride: f.milesOverride != null, baseTouched: f.baseSource === 'manual' || f.baseSource === 'ai', creditTouched: f.credit !== defaultCredit(f.airline) });
 }
 
 export default function FlightForm({ initial, today, aiOk, myFlights = [], shared = null, profile, onSave, onCancel, onDeleteTrip, onSplit }) {
@@ -78,11 +74,11 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
   const setSeg = (i, patch) =>
     setSegs((arr) => {
       const keys = Object.keys(patch);
-      let next = arr.map((s, k) => (k === i ? A({ ...s, ...patch, mirror: i === 1 && keys.some((x) => ['from', 'to', 'airline'].includes(x)) ? false : s.mirror }, keys) : s));
+      let next = arr.map((s, k) => (k === i ? A({ ...s, ...patch, mirror: i === 1 && keys.some((x) => ['from', 'to', 'airline'].includes(x)) ? false : s.mirror, ...(i === 1 ? { own: { ...s.own, ...Object.fromEntries(keys.filter((x) => ['cabin', 'rate', 'cls'].includes(x)).map((x) => [x, true])) } } : {}) }, keys) : s));
       // 왕복: 가는 편을 고치면 오는 편을 반대로 맞춰 줌 (오는 편을 직접 고치기 전까지)
       if (kind === 'round' && i === 0 && next[1]?.mirror) {
         const a = next[0], b = next[1];
-        next = [a, A({ ...b, airline: a.airline, from: a.to, to: a.from, cls: a.cls || b.cls, rate: a.rate, credit: a.credit, creditTouched: a.creditTouched, program: a.program, programTouched: a.programTouched, asCat: a.asCat, award: a.award, date: b.date || a.date }, ['airline', 'from', 'to', 'cls'])];
+        next = [a, A({ ...b, airline: a.airline, from: a.to, to: a.from, ...(b.own?.cls ? {} : { cls: a.cls || b.cls }), ...(b.own?.cabin ? {} : { cabin: a.cabin, cabinSrc: a.cabinSrc }), ...(b.own?.rate ? {} : { rate: a.rate, rateSrc: a.rateSrc }), credit: a.credit, creditTouched: a.creditTouched, program: a.program, programTouched: a.programTouched, asCat: a.asCat, award: a.award, date: b.date || a.date }, ['from', 'to'])];
       }
       return next;
     });
@@ -93,7 +89,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
       if (k === 'oneway') return arr.slice(0, 1);
       if (arr.length >= 2) return k === 'round' ? arr.slice(0, 2) : arr;
       const a = arr[0];
-      const back = A(blank({ airline: a.airline, from: a.to, to: a.from, date: a.date, cls: a.cls, rate: a.rate, credit: a.credit, creditTouched: a.creditTouched, program: a.program, programTouched: a.programTouched, asCat: a.asCat, award: a.award, mirror: true }), ['airline', 'from', 'to', 'cls']);
+      const back = A(blank({ airline: a.airline, from: a.to, to: a.from, date: a.date, cls: a.cls, cabin: a.cabin, cabinSrc: a.cabinSrc, rate: a.rate, rateSrc: a.rateSrc, credit: a.credit, creditTouched: a.creditTouched, program: a.program, programTouched: a.programTouched, asCat: a.asCat, award: a.award, mirror: true }), ['from', 'to']);
       return [a, back];
     });
     if (k !== 'oneway' && priceMode === 'each' && !editing) setPriceMode('total');
@@ -109,7 +105,10 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
       price: priceMode === 'each' ? s.price : null, note: s.note || '',
       aircraft: normAircraft(s.aircraft), reg: String(s.reg || '').trim().toUpperCase(),
       sched: s.sched && (s.sched.dep || s.sched.arr) ? s.sched : null,
-      ...(s.program === 'WE' && s.paManual ? { paManual: true } : {}),
+      ...(['SQ', 'WE'].includes(s.program) ? { rateFixed: true } : {}),
+      ...(s.cabinSrc && s.cabinSrc !== 'saved' ? { cabinSrc: s.cabinSrc } : {}),
+      ...(s.rateSrc && s.rateSrc !== 'saved' ? { rateSrc: s.rateSrc } : {}),
+      ...(s.importedFrom ? { importedFrom: s.importedFrom } : {}),
       ...(s.pnr ? { pnr: s.pnr } : {}),
     })),
     [segs, priceMode],
@@ -126,7 +125,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
     setAiBusy(true);
     setAiMsg(null);
     try {
-      const cur = segs.map((s) => ({ airline: s.airline, flightNo: s.flightNo, date: s.date, from: s.from, to: s.to, bookingClass: s.cls, earnRate: s.rate }));
+      const cur = segs.map((s) => ({ airline: s.airline, flightNo: s.flightNo, date: s.date, from: s.from, to: s.to, bookingClass: s.cls, cabin: s.cabinSrc ? s.cabin : null, earnRate: s.rateSrc ? s.rate : null }));
       const r = await aiFill({ text: aiText.trim(), segments: aiText.trim() ? [] : cur, today });
       const list = Array.isArray(r?.segments) ? r.segments : [];
       if (!list.length) throw new Error(t('ff.aiNoSeg'));
@@ -161,9 +160,18 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
         const b = baseMilesFor(code, s.from, s.to);
         if (b.miles != null) s = { ...s, baseMiles: b.miles, baseSource: b.source, baseTouched: false };
         else if (x.distanceMiles) s = { ...s, baseMiles: Math.round(x.distanceMiles), baseSource: 'ai', baseTouched: true };
-        s.cabin = (code === 'KE' && s.cls ? cabinFromClass(s.cls) : null) || (['Y', 'W', 'C', 'F'].includes(x.cabin) ? x.cabin : prev?.cabin || 'Y');
-        const kr = code === 'KE' && s.cls ? keClassRate(s.cls, s.from, s.to) : null;
-        s.rate = kr ?? (x.earnRate != null ? +x.earnRate : prev?.rate ?? 100);
+        // 좌석과 적립률은 따로: 이미 고른 값 > 예약 클래스 표 > (좌석) 글에 적힌 좌석 이름 / (적립률) AI 값
+        const sug = suggestFor(s);
+        if (!prev?.cabinSrc) {
+          if (sug?.cabin) Object.assign(s, { cabin: sug.cabin, cabinSrc: 'cls' });
+          else if (cabinInText(aiText) && ['Y', 'W', 'C', 'F'].includes(x.cabin)) Object.assign(s, { cabin: x.cabin, cabinSrc: 'text' });
+        }
+        if (!prev?.rateSrc) {
+          if (sug?.rate != null) Object.assign(s, { rate: sug.rate, rateSrc: 'cls' });
+          else if (s.program === 'SQ') s.rate = kfDefaultRate({ airline: code, cabin: s.cabin });
+          else if (s.program === 'WE') s.rate = paClassRate({ from: s.from, to: s.to, cabin: s.cabin });
+          else if (x.earnRate != null) s.rate = +x.earnRate;
+        }
         return s;
       });
       setSegs(next);
@@ -354,8 +362,6 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
   };
   const e = earnedMiles({ ...s, milesOverride: s.showOverride ? s.milesOverride : null });
   const p = flightPoints({ ...s });
-  const cabin = s.cls && s.airline === 'KE' ? CABIN[cabinFromClass(s.cls)]?.name : null;
-  const keRate = s.airline === 'KE' && s.cls ? keClassRate(s.cls, s.from, s.to) : null;
   const gc = s.from && s.to ? gcMiles(s.from, s.to) : null;
   return (
     <div className="segcard">
@@ -377,6 +383,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
         </label>
       </div>
       {err.date && <div className="err-t">{t('ff.needDate')}</div>}
+      {s.cls && <ClassSuggest s={s} onChange={onChange} />}
       <div className="row2" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)' }}>
         <label className="field">
           <span>{t('ff.airline')}</span>
@@ -426,7 +433,8 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
       {(err.from || err.to) && <div className="err-t">{t('ff.needAp')}</div>}
       <div className="field">
         <span>{t('ff.cabin')}</span>
-        <Seg small light options={CABINS.map((c) => [c.id, c.name])} value={s.cabin || 'Y'} onChange={(v) => onChange(s.cls ? { cabin: v } : { cabin: v, rate: CABIN[v].rate })} />
+<CabinPicker value={s.cabin || 'Y'} onChange={(v) => onChange({ cabin: v, cabinSrc: 'user' })} />
+        {s.cabinSrc === 'saved' && cabinNeedsCheck({ ...s, cabinSrc: '' }) && <div className="notice" style={{ marginTop: 8 }}>{t('cab.formCheck')}</div>}
       </div>
       <div className="row3" style={{ gridTemplateColumns: 'repeat(3, minmax(0,1fr))' }}>
         {tm ? <div className="help" style={{ gridColumn: '1 / -1', margin: 0 }}>{tm}</div>
@@ -457,16 +465,13 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
       )}
       {!hasAS && s.program !== 'AS' && isOneworld(s.airline) && <div className="help" style={{ marginTop: -4 }}>{t('ff.owHint')}</div>}
       {!hasSQ && s.program !== 'SQ' && kfEligible(s.airline) && <div className="help" style={{ marginTop: -4 }}>{t('ff.saHint')}</div>}
-      {s.program === 'WE' ? <PaFields s={s} onChange={onChange} /> : s.program === 'SQ' ? <SqFields s={s} onChange={(p) => onChange('rate' in p ? { ...p, kfRateTouched: true } : p)} /> : s.program === 'AS' ? <AsFields s={s} prog={asProg} onChange={onChange} gc={gc} /> : (<>
+      {s.program === 'WE' ? <PaFields s={s} onChange={onChange} /> : s.program === 'SQ' ? <SqFields s={s} onChange={onChange} /> : s.program === 'AS' ? <AsFields s={s} prog={asProg} onChange={onChange} gc={gc} /> : (<>
       <div className="field">
         <span>{t('ff.credit')}</span>
         <Seg small light options={Object.entries(CREDIT).map(([k, v]) => [k, v.short])} value={s.credit} onChange={(v) => onChange({ credit: v, creditTouched: true })} />
       </div>
-      {s.airline === 'KE' && s.cls && (
-        <div className="help" style={{ marginTop: -4 }}>{keRate == null ? t('ff.clsNotInTable', { c: s.cls }) : t('ff.clsAuto', { c: s.cls, cabin, r: keRate, none: keRate === 0 })}</div>
-      )}
       {s.credit !== 'KE' && s.credit !== 'NONE' && <div className="help" style={{ marginTop: -4 }}>{t('ff.partnerRate', { d: CREDIT[s.credit].desc })}</div>}
-      <RateSlider value={s.rate} onChange={(v) => onChange({ rate: v })} />
+      <RateSlider value={s.rate} onChange={(v) => onChange({ rate: v, rateSrc: 'user' })} />
       <div className="miles-out num">
         <div>
           <div className="lab" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -491,6 +496,28 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
       )}
       </>)}
       {showPrice && <label className="field"><span>{t('ff.fare')}</span><WonInput value={s.price} onChange={(v) => onChange({ price: v })} /></label>}
+    </div>
+  );
+}
+
+// 예약 클래스 추천: 항공사별 표의 좌석·적립률을 보여 주고, 눌러야만 적용
+function ClassSuggest({ s, onChange }) {
+  const c = String(s.cls).toUpperCase();
+  const sug = suggestFor(s);
+  if (!sug) return <div className="help" style={{ marginTop: -4 }}>{t('cab.noTable', { a: AIRLINE[s.airline]?.name || s.airline, c })}</div>;
+  const cab = sug.cabin && sug.cabin !== (s.cabin || 'Y') ? { cabin: sug.cabin, cabinSrc: 'cls' } : null;
+  const rate = sug.rate != null && sug.rate !== +s.rate ? { rate: sug.rate, rateSrc: 'cls' } : null;
+  const label = [sug.cabin && CABIN[sug.cabin].name, sug.rate != null && t('cab.rateN', { r: sug.rate })].filter(Boolean).join(' · ');
+  return (
+    <div className="suggest">
+      <div><b>{t('cab.sug', { c, x: label })}</b><small>{cab || rate ? t('cab.sugHelp') : t('cab.sugSame')}</small></div>
+      {(cab || rate) && (
+        <div className="acts">
+          {cab && <button type="button" className="chip-btn" onClick={() => onChange(cab)}>{t('cab.useCabin', { x: CABIN[sug.cabin].name })}</button>}
+          {rate && <button type="button" className="chip-btn num" onClick={() => onChange(rate)}>{t('cab.useRate', { r: sug.rate })}</button>}
+          {cab && rate && <button type="button" className="chip-btn on" onClick={() => onChange({ ...cab, ...rate })}>{t('cab.useBoth')}</button>}
+        </div>
+      )}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 import { AIRLINE } from './skypass.js';
 import { findAirport, cityName } from './airports.js';
 import { fmtNum, fmtDot, fmtDate, daysBetween, todayISO } from './core.js';
-import { KF_TIERS, KF_TIER, kfSummary, emFor, kfClassRate, kfDefaultRate, isScoot } from './krisflyer.js';
+import { KF_TIERS, KF_TIER, kfSummary, emFor, isScoot } from './krisflyer.js';
 import { Icon, AirlineMark, Bar, Seg, NumInput, Ring, CardFace, RateSlider } from './ui.jsx';
 
 const city = (c) => cityName(findAirport(c)) || c || '?';
@@ -242,8 +242,7 @@ export function KfEarnCard({ f, ctx, prog }) {
 
 /* ───────── 항공편 입력 칸 ───────── */
 export function SqFields({ s, onChange }) {
-  const tbl = kfClassRate(s.airline, s.cls);
-  const r = emFor({ ...s, rate: tbl ?? s.rate });
+  const r = emFor({ ...s, rateFixed: true });
   return (
     <>
       <label className="checkrow light">
@@ -252,14 +251,8 @@ export function SqFields({ s, onChange }) {
       </label>
       {!s.award && (
         <>
-          {tbl != null ? (
-            <div className="help" style={{ marginTop: -4 }}>{t('kf.clsAuto', { c: String(s.cls).toUpperCase(), r: tbl })}</div>
-          ) : (
-            <>
-              <div className="help" style={{ marginTop: -4 }}>{s.cls ? t('kf.clsUnknown', { c: String(s.cls).toUpperCase() }) : t('kf.clsEmpty')}</div>
-              <RateSlider value={s.rate ?? kfDefaultRate(s)} onChange={(v) => onChange({ rate: v })} />
-            </>
-          )}
+          {!s.cls && <div className="help" style={{ marginTop: -4 }}>{t('kf.clsEmpty')}</div>}
+          <RateSlider value={s.rate} onChange={(v) => onChange({ rate: v, rateSrc: 'user' })} />
         </>
       )}
       <div className="miles-out num">

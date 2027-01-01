@@ -1,6 +1,6 @@
 import { t } from './i18n.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AIRLINE, RATE_STOPS } from './skypass.js';
+import { AIRLINE, RATE_STOPS, CABINS } from './skypass.js';
 import { findAirport, searchAirports, cityName, airportName } from './airports.js';
 
 const P = {
@@ -268,6 +268,17 @@ export function NumInput({ value, onChange, suffix, ...rest }) {
         {...rest}
       />
       {suffix && <span style={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-3)', fontWeight: 700, fontSize: 13 }}>{suffix}</span>}
+    </div>
+  );
+}
+
+// 좌석 등급 고르기 (적립률과 무관)
+export function CabinPicker({ value, onChange }) {
+  return (
+    <div className="cabpick" role="radiogroup" aria-label={t('ff.cabin')}>
+      {CABINS.map((c) => (
+        <button type="button" role="radio" aria-checked={c.id === value} key={c.id} className={c.id === value ? 'on' : ''} onClick={() => onChange(c.id)}>{c.name}</button>
+      ))}
     </div>
   );
 }
