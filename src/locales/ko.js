@@ -1274,4 +1274,13 @@ export default {
   'cab.useBoth': "둘 다 적용",
   'cab.noTable': "{a} {c} 클래스는 표에 없어요. 좌석과 적립률을 직접 골라 주세요.",
   'pa.why.rate': "{n}마일 × {r}%",
+  // 기착지
+  'via.badge': "{c} 기착",
+  'via.note': "기착 · 같은 비행기로 이어서 가요",
+  'via.label': "기착지",
+  'via.add': "+ 기착지 추가",
+  'via.remove': "기착지 지우기",
+  'via.help': "같은 편명으로 중간에 들르는 공항이에요. 다른 편으로 갈아타면 다구간으로 넣어 주세요.",
+  'via.filled': "({c} 기착)",
+  'via.total': "출발–도착 직선",
 };

@@ -311,6 +311,7 @@ export function FriendFlightRow({ u, today, same }) {
         </div>
         <div className="fchips">
           <span className={`badge cabin-${u.cabin || 'Y'}`}>{CABIN[u.cabin]?.name || t('cabin.Y')}</span>
+          {u.via && <span className="badge gray">{t('via.badge', { c: city(u.via) })}</span>}
           {u.aircraft && <span className="badge gray">{u.aircraft}</span>}
           {same && <span className="badge together"><Icon name="user" size={12} />{t('fr.sameMe')}</span>}
           {!AIRLINE[u.airline] && <span className="badge gray">{u.airline}</span>}

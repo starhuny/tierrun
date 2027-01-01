@@ -2,6 +2,7 @@ import { t } from './i18n.js';
 import { useEffect, useMemo, useState } from 'react';
 import { AIRLINES, AIRLINE, CREDIT, CABIN, AIRLINE_GROUPS } from './skypass.js';
 import { kfDefaultRate, emFor } from './krisflyer.js';
+import { viaOf, throughLeg } from './stops.js';
 import { suggestFor, cabinNeedsCheck, pinRate, cabinInText } from './cabin.js';
 import { SqFields, kfEligible } from './KrisFlyer.jsx';
 import { PaFields } from './Parata.jsx';
@@ -110,6 +111,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
       ...(s.rateSrc && s.rateSrc !== 'saved' ? { rateSrc: s.rateSrc } : {}),
       ...(s.importedFrom ? { importedFrom: s.importedFrom } : {}),
       ...(s.pnr ? { pnr: s.pnr } : {}),
+      ...(s.via != null ? { via: viaOf(s) } : {}),
     })),
     [segs, priceMode],
   );
@@ -146,6 +148,7 @@ export default function FlightForm({ initial, today, aiOk, myFlights = [], share
           date: x.date || prev?.date || '',
           from: String(x.from || prev?.from || '').toUpperCase(),
           to: String(x.to || prev?.to || '').toUpperCase(),
+          ...(aiText.trim() && /^[A-Z]{3}$/.test(x.via || '') ? { via: x.via } : {}),
           dep: x.dep || prev?.dep || '',
           arr: x.arr || prev?.arr || '',
           arrOffset: x.arrOffset ?? prev?.arrOffset ?? 0,
@@ -341,19 +344,23 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
   }, [s.airline, s.flightNo, s.date, s.from, s.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const applyLeg = (leg, source) => {
-    onChange({ from: leg.from, to: leg.to });
+    onChange({ from: leg.from, to: leg.to, via: leg.via || undefined });
     const name = (c) => cityName(findAirport(c)) || c;
     const unknown = [leg.from, leg.to].filter((c) => !findAirport(c));
-    setLk({ ok: true, source, text: `${t('ff.lkFilled', { a: name(leg.from), b: name(leg.to) })}${source === 'ai' ? t('ff.lkAi') : ''}${unknown.length ? t('ff.lkUnknown', { c: unknown.join('·') }) : ''}` });
+    setLk({ ok: true, source, text: `${t('ff.lkFilled', { a: name(leg.from), b: name(leg.to) })}${leg.via ? ` ${t('via.filled', { c: name(leg.via) })}` : ''}${source === 'ai' ? t('ff.lkAi') : ''}${unknown.length ? t('ff.lkUnknown', { c: unknown.join('·') }) : ''}` });
   };
   const lookup = async () => {
     if (!s.airline || !s.flightNo) return setLk({ ok: false, text: t('ff.lkNeed') });
     setLk({ busy: true });
     try {
       const r = await lookupFlight({ airline: s.airline, flightNo: s.flightNo, date: s.date }, myFlights, shared);
-      const legs = r.legs || [];
+      const legs = [...(r.legs || [])];
       if (!legs.length) return setLk({ ok: false, text: t('ff.lkNotFound', { code: `${s.airline}${s.flightNo}` }) });
-      const pick = legs.length === 1 ? legs[0] : legs.find((l) => s.from && l.from === s.from) || null;
+      // 한 편명으로 이어지는 두 구간이면 '전 구간(기착)'을 맨 앞에
+      const all = throughLeg(legs);
+      if (all) legs.unshift(all);
+      const exact = legs.find((l) => l.from === s.from && l.to === s.to);
+      const pick = legs.length === 1 ? legs[0] : exact || (all ? null : legs.find((l) => s.from && l.from === s.from)) || null;
       if (pick) return applyLeg(pick, r.source);
       setLk({ ok: true, source: r.source, legs, text: t('ff.lkMulti') });
     } catch (e) {
@@ -418,7 +425,7 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
             <div className="legs">
               {lk.legs.map((l) => (
                 <button key={l.from + l.to} type="button" className="chip-btn num" onClick={() => applyLeg(l, lk.source)}>
-                  {l.from} → {l.to}
+                  {l.from} → {l.to}{l.via ? ` · ${t('via.badge', { c: cityName(findAirport(l.via)) || l.via })}` : ''}
                 </button>
               ))}
             </div>
@@ -426,10 +433,11 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
         </div>
       )}
       <div className="route">
-        <AirportInput label={t('ff.from')} value={s.from} onChange={(v) => onChange({ from: v })} />
-        <button type="button" className="swap" onClick={() => onChange({ from: s.to, to: s.from })} aria-label={t('ff.swap')}><Icon name="swap" size={18} /></button>
-        <AirportInput label={t('ff.to')} value={s.to} onChange={(v) => onChange({ to: v })} />
+        <AirportInput label={t('ff.from')} value={s.from} onChange={(v) => v !== s.from && onChange({ from: v, via: undefined })} />
+        <button type="button" className="swap" onClick={() => onChange({ from: s.to, to: s.from, via: viaOf(s) || undefined })} aria-label={t('ff.swap')}><Icon name="swap" size={18} /></button>
+        <AirportInput label={t('ff.to')} value={s.to} onChange={(v) => v !== s.to && onChange({ to: v, via: undefined })} />
       </div>
+      <ViaField s={s} onChange={onChange} />
       {(err.from || err.to) && <div className="err-t">{t('ff.needAp')}</div>}
       <div className="field">
         <span>{t('ff.cabin')}</span>
@@ -496,6 +504,22 @@ function SegCard({ s, i, n, err, showPrice, myFlights, shared, profile, asProg, 
       )}
       </>)}
       {showPrice && <label className="field"><span>{t('ff.fare')}</span><WonInput value={s.price} onChange={(v) => onChange({ price: v })} /></label>}
+    </div>
+  );
+}
+
+// 기착지 (선택): 같은 편명으로 중간에 들르는 공항
+function ViaField({ s, onChange }) {
+  const via = viaOf(s);
+  const [open, setOpen] = useState(false);
+  if (!via && !open) return <button type="button" className="link" style={{ justifySelf: 'start', fontSize: 13 }} onClick={() => setOpen(true)}>{t('via.add')}</button>;
+  return (
+    <div>
+      <div className="viarow">
+        <AirportInput label={t('via.label')} value={via} onChange={(v) => onChange({ via: v })} />
+        <button type="button" className="icon-btn" onClick={() => { setOpen(false); onChange({ via: '' }); }} aria-label={t('via.remove')}><Icon name="close" size={16} /></button>
+      </div>
+      <div className="help" style={{ marginTop: 6 }}>{t('via.help')}</div>
     </div>
   );
 }

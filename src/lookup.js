@@ -8,6 +8,7 @@
 //  아티팩트 버전은 Claude(sample)로 추정
 import { t, getLang } from './i18n.js';
 import { aiFill } from './ai.js';
+import { knownLegs, viaOf } from './stops.js';
 
 const CACHE_KEY = 'tierrun:flightLookup:v1';
 const readCache = () => {
@@ -140,9 +141,13 @@ export async function lookupFlight({ airline, flightNo, date }, myFlights = [], 
     const seen = new Set();
     const legs = mine
       .filter((f) => (seen.has(f.from + f.to) ? false : seen.add(f.from + f.to)))
-      .map((f) => ({ from: f.from, to: f.to }));
+      .map((f) => ({ from: f.from, to: f.to, via: viaOf(f) }));
     return { source: 'mine', legs };
   }
+
+  // 확인된 기착편
+  const stop = knownLegs(code, no);
+  if (stop.length) return { source: 'known', legs: stop };
 
   // 2) 대한항공·아시아나 편명표
   const sch = await scheduleLegs(code, no);

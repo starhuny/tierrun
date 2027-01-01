@@ -5,6 +5,10 @@ import { feature } from 'topojson-client';
 import land50 from 'world-atlas/land-50m.json';
 import land110 from 'world-atlas/land-110m.json';
 import { findAirport, cityName } from './airports.js';
+import { pathOf } from './stops.js';
+
+// 기착지가 있으면 구간을 나눠서: [[출발, 기착], [기착, 도착]]
+const hops = (f) => { const p = pathOf(f); return p.every(Boolean) ? p.slice(1).map((b, i) => [p[i], b]) : []; };
 
 let LANDS = null;
 const lands = () => (LANDS ||= { hi: feature(land50, land50.objects.land), lo: feature(land110, land110.objects.land) });
@@ -38,10 +42,10 @@ function fitTarget(segs, w, h, insetL, insetB, baseR) {
   const pts = [];
   for (const s of segs) {
     if (s.pt) { pts.push(s.pt); continue; }
-    const a = findAirport(s.from), b = findAirport(s.to);
-    if (!a || !b) continue;
-    const ip = geoInterpolate([a.lon, a.lat], [b.lon, b.lat]);
-    for (let t = 0; t <= 1.0001; t += 0.125) pts.push(ip(t));
+    for (const [a, b] of hops(s)) {
+      const ip = geoInterpolate([a.lon, a.lat], [b.lon, b.lat]);
+      for (let t = 0; t <= 1.0001; t += 0.125) pts.push(ip(t));
+    }
   }
   if (!pts.length) return { lon: 127.8, lat: 36, k: 3.2 };
   const c = segs.length === 1 ? pts[Math.floor(pts.length / 2)] : geoCentroid({ type: 'MultiPoint', coordinates: pts });
@@ -112,14 +116,14 @@ export default function Globe({ flights, pins = [], selectedId, onSelect, insetL
     // 노선
     const center = [s.lon, s.lat];
     const visible = (p) => geoDistance(center, p) < Math.PI / 2 - 0.02;
-    const segs = fl.filter((f) => findAirport(f.from) && findAirport(f.to));
+    const segs = fl.filter((f) => hops(f).length);
     const order = [...segs].sort((a, b) => (a.id === sel) - (b.id === sel));
     const apCount = new Map();
     for (const f of order) {
-      const a = findAirport(f.from), b = findAirport(f.to);
+      const stops = pathOf(f);
       const isSel = f.id === sel;
       const past = td && f.date < td;
-      const line = { type: 'LineString', coordinates: [[a.lon, a.lat], [b.lon, b.lat]] };
+      const line = { type: 'LineString', coordinates: stops.map((x) => [x.lon, x.lat]) };
       ctx.globalAlpha = sel && !isSel ? 0.28 : 1;
       if (isSel) {
         ctx.beginPath();
@@ -136,7 +140,7 @@ export default function Globe({ flights, pins = [], selectedId, onSelect, insetL
       ctx.lineCap = 'round';
       ctx.stroke();
       ctx.globalAlpha = 1;
-      for (const ap of [a, b]) apCount.set(ap.code, { ap, n: (apCount.get(ap.code)?.n || 0) + 1, sel: isSel || apCount.get(ap.code)?.sel });
+      for (const ap of stops) apCount.set(ap.code, { ap, n: (apCount.get(ap.code)?.n || 0) + 1, sel: isSel || apCount.get(ap.code)?.sel });
     }
 
     // 공항 점
@@ -371,10 +375,7 @@ export default function Globe({ flights, pins = [], selectedId, onSelect, insetL
         if (d < 16 && d < bd + 2) { bd = d - 2; best = pin.id; }
       }
       for (const f of fl) {
-        const a = findAirport(f.from), b = findAirport(f.to);
-        if (!a || !b) continue;
-        const ip = geoInterpolate([a.lon, a.lat], [b.lon, b.lat]);
-        for (let t = 0; t <= 1; t += 1 / 40) {
+        for (const [a, b] of hops(f)) for (let t = 0, ip = geoInterpolate([a.lon, a.lat], [b.lon, b.lat]); t <= 1; t += 1 / 40) {
           const p = ip(t);
           if (geoDistance(center, p) > Math.PI / 2 - 0.02) continue;
           const q = s.proj(p);

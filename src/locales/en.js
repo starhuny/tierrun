@@ -1272,4 +1272,13 @@ export default {
   'cab.useBoth': "Apply both",
   'cab.noTable': "{a} class {c} isn't in our table. Pick the cabin and rate yourself.",
   'pa.why.rate': "{n} mi × {r}%",
+  // 기착지
+  'via.badge': "Stop in {c}",
+  'via.note': "Stop · same aircraft continues",
+  'via.label': "Stop",
+  'via.add': "+ Add a stop",
+  'via.remove': "Remove stop",
+  'via.help': "An airport where the same flight number stops. If you change flights, add separate segments.",
+  'via.filled': "(stop in {c})",
+  'via.total': "Origin–destination",
 };

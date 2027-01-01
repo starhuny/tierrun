@@ -48,6 +48,12 @@ export function gcMiles(from, to) {
   if (!a || !b) return null;
   return Math.round(geoDistance([a.lon, a.lat], [b.lon, b.lat]) * EARTH_MI);
 }
+// 국내선: 출발·기착·도착이 모두 같은 나라 (화면 표시용. 대한항공 국내선 적립 규칙은 isDomesticKR)
+export function isDomestic(...codes) {
+  const US = { PR: 'US', VI: 'US' }; // 푸에르토리코·미국령 버진아일랜드는 미국 국내선
+  const c = codes.filter(Boolean).map((x) => findAirport(x)?.country).map((x) => US[x] || x);
+  return c.length > 1 && !!c[0] && c.every((x) => x === c[0]);
+}
 export const isDomesticKR = (from, to) => findAirport(from)?.country === 'KR' && findAirport(to)?.country === 'KR';
 
 // 구간 마일: 대한항공 운항 + 공식 표에 있으면 표, 아니면 대권거리

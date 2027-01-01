@@ -30,6 +30,7 @@ const SCHEMA = `{
     "flightNo": "41",                   // 숫자 부분만
     "date": "YYYY-MM-DD",
     "from": "ICN", "to": "SEA",         // IATA 공항 코드
+    "via": "HFE" | null,                // 같은 편명으로 중간에 들르는 기착지. 글에 기착지가 적혀 있을 때만 (갈아타는 경유는 구간을 나눌 것)
     "dep": "HH:MM" | null, "arr": "HH:MM" | null, "arrOffset": 0,
     "bookingClass": "Q" | null,
     "cabin": "Y" | "W" | "C" | "F" | null,   // 이코노미/프리미엄 이코노미/비즈니스/일등석. 글에 좌석 이름이 적혀 있을 때만

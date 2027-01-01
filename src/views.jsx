@@ -4,7 +4,7 @@ import { findAirport, cityName, airportName } from './airports.js';
 import { AIRLINE, CREDIT, TIER, TIERS, CABIN } from './skypass.js';
 import {
   fmtDate, fmtDot, fmtNum, fmtWon, fmtWonShort, daysBetween, earnedMiles, flightPoints, flightCost, layover, fmtDuration,
-  sortFlights, contributionOf, SOURCE_LABEL, isDomesticKR, tripFlights, cabinOf, baselineDate, BASE_KEYS, sourceLabel } from './core.js';
+  sortFlights, contributionOf, SOURCE_LABEL, isDomestic, tripFlights, cabinOf, baselineDate, BASE_KEYS, sourceLabel } from './core.js';
 import { Icon, AirlineMark, Bar, Ring, Avatar, CabinPicker } from './ui.jsx';
 import Globe from './Globe.jsx';
 import { FriendsSection, FriendFace } from './Friends.jsx';
@@ -18,6 +18,7 @@ import { AcStrip, StayRow } from './Accor.jsx';
 import { KfStrip, KfEarnCard } from './KrisFlyer.jsx';
 import MealPhotos from './MealPhotos.jsx';
 import { cabinNeedsCheck } from './cabin.js';
+import { viaOf } from './stops.js';
 import { PaStrip, PaEarnCard } from './Parata.jsx';
 import { paMilesFor } from './parata.js';
 import { emFor } from './krisflyer.js';
@@ -117,6 +118,7 @@ export function FlightRow({ f, ctx, selected, onClick, pick }) {
           {f.program === 'SQ' ? c != null && em > 0 && <span className="chip"><b>{fmtWon(c / em)}</b>/EM</span> : f.program === 'AS' ? c != null && sp > 0 && <span className="chip"><b>{fmtWon(c / sp)}</b>{t('list.perPoint')}</span> : c != null && e > 0 && <span className="chip"><b>{fmtWon(c / e)}</b>{t('list.perMile')}</span>}
           {!(+f.baseMiles > 0) && f.milesOverride == null && <span className="badge warn">{t('list.noDistance')}</span>}
           <CabinBadge f={f} />
+          {viaOf(f) && <span className="badge gray">{t('via.badge', { c: city(viaOf(f)) })}</span>}
           {f.aircraft && <span className="badge gray">{f.aircraft}</span>}
           {(f.credit === 'ST' || f.credit === 'OT') && <span className={`badge cr-${f.credit}`}>{CREDIT[f.credit].short}</span>}
           {excluded && f.credit !== 'NONE' && <span className="badge gray">{t('list.inBaseline')}</span>}
@@ -620,7 +622,8 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, 
         <CabinBadge f={f} />
         <span className="badge gray">{AIRLINE[f.airline]?.name || f.airline}</span>
         {(f.aircraft || f.reg) && <span className="badge gray"><Icon name="plane" size={12} />{[f.aircraft, f.reg].filter(Boolean).join(' · ')}</span>}
-        {isDomesticKR(f.from, f.to) ? <span className="badge gray">{t('fd.dom')}</span> : <span className="badge gray">{t('fd.intl')}</span>}
+        {viaOf(f) && <span className="badge gray">{t('via.badge', { c: city(viaOf(f)) })}</span>}
+        {isDomestic(f.from, viaOf(f), f.to) ? <span className="badge gray">{t('fd.dom')}</span> : <span className="badge gray">{t('fd.intl')}</span>}
       </div>
       {mobile && (
         <div className="mini-map">
@@ -632,7 +635,16 @@ export function DetailView({ f, ctx, mobile, onClose, onEdit, onDelete, onOpen, 
         <div className="tm num">{f.dep || '—'}</div>
         <div className="sub">{t('fd.dep', { d: fmtDate(f.date) })}</div>
       </div>
-      <div className="legline num"><Icon name="plane" size={14} />{f.baseMiles ? `${fmtNum(f.baseMiles)} mi · ${fmtNum(km)} km` : t('list.noDistance')}</div>
+      <div className="legline num"><Icon name="plane" size={14} />{viaOf(f) && <span>{t('via.total')}</span>}{f.baseMiles ? `${fmtNum(f.baseMiles)} mi · ${fmtNum(km)} km` : t('list.noDistance')}</div>
+      {viaOf(f) && (
+        <>
+          <div className="leg stop">
+            <div className="ap">{viaOf(f)} · {airportName(findAirport(viaOf(f))) || t('fd.noAirport')}</div>
+            <div className="sub">{t('via.note')}</div>
+          </div>
+          <div className="legline"><Icon name="plane" size={14} /></div>
+        </>
+      )}
       <div className="leg">
         <div className="ap">{f.to} · {airportName(b) || t('fd.noAirport')}</div>
         <div className="tm num">{f.arr || '—'}{+f.arrOffset ? <sup>+{f.arrOffset}</sup> : null}</div>

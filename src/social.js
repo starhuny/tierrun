@@ -1,6 +1,7 @@
 // 친구에게 공유하는 요약과 '같은 비행기' 찾기
 import { t } from './i18n.js';
 import { sortFlights, cabinOf } from './core.js';
+import { viaOf } from './stops.js';
 import { TIER } from './skypass.js';
 import { aircraftTop } from './aircraft.js';
 import { walletOf, hasProgram } from './wallet.js';
@@ -86,7 +87,7 @@ export function buildPublic({ profile, user, flights, goals, today, stays = [] }
     upcoming: sortFlights(flights)
       .filter((f) => f.date >= today)
       .slice(0, 40)
-      .map((f) => ({ airline: f.airline, flightNo: f.flightNo, date: f.date, from: f.from, to: f.to, dep: f.dep || '', arr: f.arr || '', arrOffset: +f.arrOffset || 0, cabin: cabinOf(f), aircraft: f.aircraft || '' })),
+      .map((f) => ({ airline: f.airline, flightNo: f.flightNo, date: f.date, from: f.from, to: f.to, dep: f.dep || '', arr: f.arr || '', arrOffset: +f.arrOffset || 0, cabin: cabinOf(f), aircraft: f.aircraft || '', via: viaOf(f) })),
   };
 }
 

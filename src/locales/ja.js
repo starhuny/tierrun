@@ -1272,4 +1272,13 @@ export default {
   'cab.useBoth': "両方適用",
   'cab.noTable': "{a}の{c}クラスは表にありません。座席と積算率を選んでください。",
   'pa.why.rate': "{n}マイル × {r}%",
+  // 기착지
+  'via.badge': "{c}経由",
+  'via.note': "経由・同じ便でそのまま向かいます",
+  'via.label': "経由地",
+  'via.add': "+ 経由地を追加",
+  'via.remove': "経由地を削除",
+  'via.help': "同じ便名で途中に寄る空港です。別の便に乗り継ぐ場合は複数区間で入力してください。",
+  'via.filled': "（{c}経由）",
+  'via.total': "出発–到着の直線",
 };
